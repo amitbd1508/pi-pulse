@@ -459,6 +459,7 @@
   </div>
   <section class="card" style="margin-bottom:12px">
     <div class="badges" id="proj-live" style="margin:0 0 12px"></div>
+    <div class="badges" id="proj-addr" style="margin:0 0 12px"></div>
     <div class="badges" id="proj-counts" style="margin:0 0 12px"></div>
     <div class="proj-list" id="proj-list"><span class="mini">loading…</span></div>
   </section>
@@ -1058,8 +1059,11 @@ window.addEventListener("resize", () => {
 
 const PROJ_LABEL = {done:["done","ok"], in_progress:["in progress","info"], waiting:["waiting","warn"], todo:["to do","dim"], blocked:["blocked","bad"]};
 function renderProjects(d) {
-  $("proj-live").innerHTML = (d.live || []).map(a =>
-    `<span class="badge ${a.up ? "ok" : "bad"}">${esc(a.name)} · :${a.port} · ${a.up ? "up" : "down"}</span>`).join("");
+  // Links use the address you are browsing from (Tailscale name, LAN IP, ...).
+  $("proj-live").innerHTML = (d.live || []).map(a => {
+    const url = `${a.scheme || "http"}://${location.hostname}:${a.port}/`;
+    return `<a class="badge ${a.up ? "ok" : "bad"}" href="${esc(url)}" target="_blank" rel="noopener" title="${esc(url)}" style="text-decoration:none">${esc(a.name)} · :${a.port} · ${a.up ? "up" : "down"}</a>`;
+  }).join("");
   const order = ["in_progress","waiting","blocked","todo","done"];
   $("proj-counts").innerHTML = order.filter(k => d.counts && d.counts[k]).map(k => {
     const [label, cls] = PROJ_LABEL[k] || [k, "dim"];
@@ -1072,6 +1076,15 @@ function renderProjects(d) {
            (it.note ? `<div class="proj-note">${esc(it.note)}</div>` : "") + `</div>`;
   }).join("") : '<span class="mini">no projects found</span>';
   if (d.updated) $("proj-note").textContent = "updated " + d.updated;
+}
+async function refreshAddresses() {
+  try {
+    const r = await fetch("/api/addresses", { cache: "no-store" });
+    if (!r.ok) return;
+    const d = await r.json();
+    $("proj-addr").innerHTML = '<span class="mini" style="align-self:center">Reach this Pi at</span>' +
+      (d.urls || []).map(u => `<a class="badge info" href="${esc(u.url)}" target="_blank" rel="noopener" title="${esc(u.label)}" style="text-decoration:none">${esc(u.label)}: ${esc(u.url.replace(/^https?:\/\//, ""))}</a>`).join("");
+  } catch (e) { /* keep last view */ }
 }
 async function refreshProjects() {
   try {
@@ -1088,6 +1101,7 @@ refreshHermes();
 refreshHistory();
 refreshChat();
 refreshProjects();
+refreshAddresses();
 setInterval(refreshProjects, 20000);
 setInterval(refreshSnapshot, 3000);
 setInterval(refreshHermes, 10000);

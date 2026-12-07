@@ -362,13 +362,17 @@ PROJECTS_FILE = Path(
 ).expanduser()
 
 
-def _parse_live_apps(raw: str) -> list[tuple[str, int]]:
-    """Parse "Name:port,Name:port" into [(name, port)]. Bad entries are skipped."""
-    apps: list[tuple[str, int]] = []
+def _parse_live_apps(raw: str) -> list[tuple[str, int, str]]:
+    """Parse "Name:port[:https],..." into [(name, port, scheme)]. Bad entries are skipped."""
+    apps: list[tuple[str, int, str]] = []
     for part in raw.split(","):
-        name, _, port = part.rpartition(":")
+        bits = part.strip().split(":")
+        scheme = "http"
+        if len(bits) >= 3 and bits[-1].strip().lower() in ("http", "https"):
+            scheme = bits.pop().strip().lower()
+        name, _, port = ":".join(bits).rpartition(":")
         if name.strip() and port.strip().isdigit() and 0 < int(port) < 65536:
-            apps.append((name.strip()[:60], int(port)))
+            apps.append((name.strip()[:60], int(port), scheme))
     return apps
 
 
@@ -400,7 +404,7 @@ def read_projects() -> dict:
                 })
         except (OSError, ValueError):
             pass
-        live = [{"name": n, "port": p, "up": _port_open(p)} for n, p in LIVE_APPS]
+        live = [{"name": n, "port": p, "scheme": sc, "up": _port_open(p)} for n, p, sc in LIVE_APPS]
         counts: dict[str, int] = {}
         for it in items:
             counts[it["status"]] = counts.get(it["status"], 0) + 1

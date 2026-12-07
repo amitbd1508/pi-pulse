@@ -44,7 +44,11 @@ Pi Pulse checks whether a TCP port answers on `127.0.0.1` and shows a green
 PI_MONITOR_LIVE_APPS="Pi Pulse:9130,Grafana:3000,Jellyfin:8096"
 ```
 
-Format is `Name:port`, comma-separated. Bad entries are ignored. The check only
+Format is `Name:port`, comma-separated. Add `:https` for an HTTPS app, for
+example `Voice:8443:https`. Bad entries are ignored. Each chip is a link that
+opens the app on the same address you are using to view Pi Pulse (your Tailscale
+name, LAN address, and so on). Below the chips, "Reach this Pi at" lists every
+address Pi Pulse can be reached on. The check only
 tests that something is listening on that port; it does not call the app.
 
 ## 3. API

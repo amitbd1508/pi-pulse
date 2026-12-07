@@ -23,7 +23,8 @@ All notable changes are listed here. The format follows
 ### Added
 - Projects panel on the desktop dashboard: status cards from a JSON file and
   "up/down" chips for local apps. New `GET /api/projects`.
-- Settings `PI_MONITOR_PROJECTS_FILE` and `PI_MONITOR_LIVE_APPS`.
+- Settings `PI_MONITOR_PROJECTS_FILE` and `PI_MONITOR_LIVE_APPS` (optional `:https`).
+- Projects panel app chips are links, and a "Reach this Pi at" row lists every address (LAN, Tailscale, Tailscale DNS name).
 - `projects.example.json`, `docs/PROJECTS.md`, `CONTRIBUTING.md`,
   `CODE_OF_CONDUCT.md`, `SECURITY.md`, issue and pull request templates.
 
