@@ -20,7 +20,9 @@ maintained in spare time, so fixes may take longer for complex issues.
 Pi Pulse is built for a trusted LAN or a Tailscale network. See the
 [Security section of the README](README.md#security). In short:
 
-- There is **no login by default** and the server binds `0.0.0.0`.
+- The server listens on `127.0.0.1` by default. If you open it to a network there
+  is **no login** for the dashboard pages and read-only API.
+- Chat is disabled on a network-reachable server until `PI_MONITOR_CHAT_TOKEN` is set.
 - The chat panel talks to a local Hermes agent. Keep the default toolsets
   (`todo,memory`) unless you fully trust everyone who can reach the page, and set
   `PI_MONITOR_CHAT_TOKEN`.

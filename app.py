@@ -23,6 +23,7 @@ import shutil
 import socket
 import sqlite3
 import subprocess
+import tempfile
 import threading
 import time
 from datetime import datetime
@@ -37,7 +38,7 @@ DATA_DIR = BASE / "data"
 DB_PATH = DATA_DIR / "metrics.db"
 HERMES_HOME = Path(os.environ.get("HERMES_HOME", Path.home() / ".hermes"))
 
-HOST = os.environ.get("PI_MONITOR_HOST", "0.0.0.0")
+HOST = os.environ.get("PI_MONITOR_HOST", "127.0.0.1")
 PORT = int(os.environ.get("PI_MONITOR_PORT", "9130"))
 SAMPLE_INTERVAL = max(1.0, float(os.environ.get("SAMPLE_INTERVAL", "5")))
 RETENTION_DAYS = max(1.0, float(os.environ.get("RETENTION_DAYS", "7")))
@@ -49,6 +50,31 @@ EXTRA_CORS_ORIGINS = {
     for o in os.environ.get("PI_MONITOR_ALLOWED_ORIGINS", "").split(",")
     if o.strip()
 }
+
+# --- Secret redaction -------------------------------------------------------
+# Command lines and Hermes work items can contain credentials. They are cleaned
+# before they reach the API, the chat prompt, or the browser.
+_REDACT_PATTERNS = [
+    # Authorization headers
+    (re.compile(r"(?i)(authorization:?\s*(?:bearer|basic)?\s*)\S+"), r"\1[hidden]"),
+    # --password=x, --token x, api_key: x, SECRET=x ...
+    (re.compile(r"(?i)(\b[\w.-]*(?:pass(?:word|wd)?|secret|token|api[_-]?key|auth|bearer|credential|cookie|session[_-]?key)[\w.-]*)(\s*[=:]\s*|\s+)(\S+)"), r"\1\2[hidden]"),
+    # user:password@host in URLs
+    (re.compile(r"(?i)([a-z][a-z0-9+.-]*://[^/\s:@]+):[^@\s/]+@"), r"\1:[hidden]@"),
+    # well-known token shapes
+    (re.compile(r"\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9_-]{16,}|xox[abprs]-[A-Za-z0-9-]{10,}|AKIA[0-9A-Z]{16}|\d{8,10}:[A-Za-z0-9_-]{30,})\b"), "[hidden]"),
+    # long opaque strings (hex or base64-like, 32+ chars)
+    (re.compile(r"\b[A-Fa-f0-9]{32,}\b|\b[A-Za-z0-9+/_-]{40,}={0,2}(?![\w/])"), "[hidden]"),
+]
+
+
+def redact(text: str | None) -> str:
+    """Hide anything that looks like a credential in a command line or note."""
+    out = str(text or "")
+    for pattern, repl in _REDACT_PATTERNS:
+        out = pattern.sub(repl, out)
+    return out
+
 
 # --- Hermes chat -----------------------------------------------------------
 CHAT_TOKEN = os.environ.get("PI_MONITOR_CHAT_TOKEN", "").strip()
@@ -77,6 +103,10 @@ HERMES_BIN = Path(
     or str(Path.home() / ".local/bin/hermes")
 ).expanduser()
 CHAT_AVAILABLE = HERMES_BIN.is_file() and os.access(HERMES_BIN, os.X_OK)
+
+# Chat can start Hermes work, so it needs either a key or a loopback-only server.
+_LOOPBACK_HOSTS = {"127.0.0.1", "::1", "localhost"}
+CHAT_OPEN_TO_NETWORK = HOST not in _LOOPBACK_HOSTS and not CHAT_TOKEN
 
 CHAT_JOB = {"id": 0, "status": "idle", "started": 0.0, "finished": 0.0, "error": None}
 CHAT_JOB_LOCK = threading.Lock()
@@ -403,7 +433,7 @@ def read_gateway() -> dict:
         active_work.append({
             "kind": item.get("kind"),
             "pid": item.get("pid"),
-            "command": (item.get("command") or "")[:120],
+            "command": redact(item.get("command"))[:120],
             "elapsed_s": item.get("elapsed_s"),
             "exited": item.get("exited", False),
         })
@@ -582,11 +612,38 @@ def _fmt_duration(seconds) -> str:
     return f"{mins}m {secs}s"
 
 
+_AUTH_FAILS: dict = {}
+_AUTH_LOCK = threading.Lock()
+_AUTH_MAX_FAILS = 10
+_AUTH_WINDOW_S = 300
+
+
+def _auth_blocked(ip: str) -> bool:
+    now = time.time()
+    with _AUTH_LOCK:
+        fails = [t for t in _AUTH_FAILS.get(ip, []) if now - t < _AUTH_WINDOW_S]
+        _AUTH_FAILS[ip] = fails
+        return len(fails) >= _AUTH_MAX_FAILS
+
+
+def _auth_fail(ip: str) -> None:
+    with _AUTH_LOCK:
+        _AUTH_FAILS.setdefault(ip, []).append(time.time())
+
+
 def chat_auth_ok() -> bool:
+    if CHAT_OPEN_TO_NETWORK:
+        return False  # no key set and the server is reachable from the network
     if not CHAT_TOKEN:
-        return True
+        return True   # loopback-only server, no key needed
+    ip = request.remote_addr or "?"
+    if _auth_blocked(ip):
+        return False
     supplied = request.headers.get("X-Chat-Token", "")
-    return hmac.compare_digest(supplied, CHAT_TOKEN)
+    ok = hmac.compare_digest(supplied.encode("utf-8"), CHAT_TOKEN.encode("utf-8"))
+    if not ok:
+        _auth_fail(ip)
+    return ok
 
 
 def _chat_insert(role: str, content: str, status: str = "ok", meta: dict | None = None) -> int:
@@ -746,8 +803,16 @@ def _chat_run(job_id: int, assistant_id: int, message: str) -> None:
     context = _chat_context()
     prompt = f"{context}\n\n{message}" if context else message
 
+    # The prompt goes through a private temp file, not argv, so it does not show
+    # up in the process list (which this dashboard itself displays).
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    fd, prompt_path = tempfile.mkstemp(prefix="chat-", suffix=".txt", dir=str(DATA_DIR))
+    with os.fdopen(fd, "w", encoding="utf-8") as fh:
+        fh.write(prompt)
+    os.chmod(prompt_path, 0o600)
+
     base_cmd = [
-        str(HERMES_BIN), "chat", "-q", prompt, "-Q",
+        str(HERMES_BIN), "chat", "--query-file", prompt_path, "-Q",
         "--format", "stream-json",
         "--continue", CHAT_SESSION, "--create-if-missing",
         "--in", str(CHAT_CWD),
@@ -799,6 +864,10 @@ def _chat_run(job_id: int, assistant_id: int, message: str) -> None:
         content = f"Chat failed: {exc}"
         status = "error"
     finally:
+        try:
+            os.unlink(prompt_path)
+        except OSError:
+            pass
         try:
             _chat_update(assistant_id, content, status, meta)
         except sqlite3.Error as exc:
@@ -876,7 +945,7 @@ def collect_processes() -> tuple[list[dict], dict]:
                 "cpu": round(info.get("cpu_percent") or 0.0, 1),
                 "mem": round(info.get("memory_percent") or 0.0, 1),
                 "rss": rss,
-                "cmd": command[:180],
+                "cmd": redact(command)[:180],
                 "hermes": is_hermes,
             })
         except (psutil.NoSuchProcess, psutil.AccessDenied, psutil.ZombieProcess):
@@ -1195,8 +1264,23 @@ def _before():
         return "", 204
 
 
+_CSP = (
+    "default-src 'self'; script-src 'self' 'unsafe-inline'; "
+    "style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
+    "connect-src 'self' http: https:; manifest-src 'self'; worker-src 'self'; "
+    "object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+)
+
+
 @app.after_request
 def _headers(resp):
+    resp.headers.setdefault("X-Content-Type-Options", "nosniff")
+    resp.headers.setdefault("X-Frame-Options", "DENY")
+    resp.headers.setdefault("Referrer-Policy", "no-referrer")
+    resp.headers.setdefault("Cross-Origin-Resource-Policy", "same-site")
+    resp.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+    if not request.path.startswith("/api/"):
+        resp.headers.setdefault("Content-Security-Policy", _CSP)
     if request.path.startswith("/api/"):
         resp.headers["Cache-Control"] = "no-store"
         origin = _cors_origin()
@@ -1389,6 +1473,15 @@ def favicon():
 
 
 def main() -> None:
+    if HOST not in _LOOPBACK_HOSTS:
+        print(
+            f"WARNING: Pi Pulse is listening on {HOST}:{PORT} and has no login. "
+            "Anyone who can reach this port can see system and Hermes status. "
+            "Use PI_MONITOR_HOST=127.0.0.1, a firewall, or Tailscale only.",
+            flush=True,
+        )
+        if CHAT_OPEN_TO_NETWORK:
+            print("Chat is DISABLED until you set PI_MONITOR_CHAT_TOKEN.", flush=True)
     ensure_started()
     app.run(host=HOST, port=PORT, threaded=True, debug=False, use_reloader=False)
 

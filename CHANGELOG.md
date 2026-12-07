@@ -5,6 +5,18 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
+### Security
+- The server now listens on `127.0.0.1` by default (was `0.0.0.0`).
+- Chat is disabled on a network-reachable server unless `PI_MONITOR_CHAT_TOKEN`
+  is set. Wrong keys are rate-limited and compared as bytes (non-ASCII keys no
+  longer raise an error).
+- Command lines and Hermes work items are scrubbed of credentials.
+- Chat prompts go to Hermes via a private temp file instead of the command line,
+  so they no longer appear in the process list.
+- Added CSP, `X-Frame-Options`, `nosniff`, `Referrer-Policy`,
+  `Permissions-Policy` and `Cross-Origin-Resource-Policy` headers.
+- Added security regression tests and a start-up warning for open binds.
+
 ### Added
 - Projects panel on the desktop dashboard: status cards from a JSON file and
   "up/down" chips for local apps. New `GET /api/projects`.

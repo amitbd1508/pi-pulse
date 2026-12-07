@@ -123,7 +123,9 @@ Open:
 http://<pi-host>:9130
 ```
 
-The server binds `0.0.0.0:9130` by default. On first run it creates
+The server binds `127.0.0.1:9130` by default (this machine only). To reach it
+from a phone or another computer, set `PI_MONITOR_HOST` (see [Security](#security)
+first). On first run it creates
 `data/metrics.db` and begins sampling immediately.
 
 > **Port already in use?** Set `PI_MONITOR_PORT` (see
@@ -229,7 +231,7 @@ unit, or in your shell before starting the app.
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `PI_MONITOR_HOST` | `0.0.0.0` | Bind address |
+| `PI_MONITOR_HOST` | `127.0.0.1` | Bind address. Use a Tailscale or LAN address, or `0.0.0.0`, only on a network you trust |
 | `PI_MONITOR_PORT` | `9130` | HTTP port |
 | `SAMPLE_INTERVAL` | `5` | Seconds between samples |
 | `RETENTION_DAYS` | `7` | Days of SQLite history to keep |
@@ -308,20 +310,36 @@ If `PI_MONITOR_CHAT_TOKEN` is set, add `-H 'X-Chat-Token: <key>'`.
 
 ## Security
 
-Pi Pulse is designed for a trusted LAN or a Tailscale network.
+Pi Pulse is designed for a trusted LAN or a Tailscale network. The full review
+is in [docs/SECURITY-REVIEW.md](docs/SECURITY-REVIEW.md).
 
-- **There is no login by default.** The server binds `0.0.0.0`, so anyone who
-  can reach the port can view metrics. Set `PI_MONITOR_HOST=127.0.0.1` behind a
-  reverse proxy, or keep it on a private network.
-- **Chat is powerful.** Anyone who can reach the page can talk to Hermes. The
-  default toolsets (`todo,memory`) deliberately exclude shell, file, browser and
-  network tools. Setting `PI_MONITOR_CHAT_TOOLSETS=full` removes that guard;
-  only do it on a trusted network, and set `PI_MONITOR_CHAT_TOKEN`.
+- **Loopback by default.** The server listens on `127.0.0.1` only. Opening it
+  to a network is your decision (`PI_MONITOR_HOST`), and then the next point
+  applies.
+- **There is no login for the dashboard pages and read-only API.** Anyone who
+  can reach the port can see system and Hermes status. Use a firewall,
+  Tailscale-only access, or a reverse proxy with authentication.
+- **Chat needs a key when the server is on a network.** If you bind a
+  non-loopback address and do not set `PI_MONITOR_CHAT_TOKEN`, chat is
+  switched off. With a key set, wrong guesses are rate-limited (10 per 5
+  minutes per address).
+- **Chat is powerful.** The default toolsets (`todo,memory`) deliberately
+  exclude shell, file, browser and network tools. `PI_MONITOR_CHAT_TOOLSETS=full`
+  removes that guard; only use it on a trusted network, with a key.
+- **Secrets are hidden.** Command lines and Hermes work items are scrubbed of
+  passwords, tokens, API keys and credentials in URLs before they reach the API.
+  This is pattern-based, so treat it as a safety net, not a guarantee.
+- **Chat text stays out of the process list.** The prompt is passed to Hermes
+  through a private temporary file, not on the command line.
+- **Browser hardening.** Responses carry a Content-Security-Policy,
+  `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy: no-referrer` and a
+  restrictive `Permissions-Policy`.
 - **Do not expose port 9130 directly to the internet.** Put HTTPS and
   authentication in front of it (reverse proxy, Cloudflare Tunnel, Tailscale
-  Serve/Funnel), and keep the chat token set.
+  Serve), and keep the chat key set.
 - **Runtime data is private.** `data/metrics.db` contains metrics and chat
-  transcripts; it is gitignored and never published.
+  transcripts, and `data/` may hold your chat key. It is gitignored and never
+  published. Never commit it.
 
 To report a vulnerability, see [SECURITY.md](SECURITY.md): open a private
 security advisory on GitHub rather than a public issue.
@@ -357,6 +375,8 @@ install.sh              PM2 installer/updater
 requirements.txt        Python dependencies
 projects.example.json   starting point for the Projects panel
 docs/PROJECTS.md        Projects panel guide
+docs/SECURITY-REVIEW.md security review and hardening notes
+tests/                  security regression tests (pytest)
 CONTRIBUTING.md         how to contribute
 CODE_OF_CONDUCT.md      community rules
 SECURITY.md             how to report a vulnerability
