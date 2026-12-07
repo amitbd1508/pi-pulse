@@ -270,6 +270,7 @@
     </div>
     <div class="header-right">
       <a class="mobile-link" href="/app">Mobile app ↗</a>
+      <a class="mobile-link" id="ts-link" href="#" target="_blank" rel="noopener" style="display:none" title="Open this dashboard over Tailscale">Tailscale ↗</a>
       <div class="clock" id="clock">--:--:--</div>
       <div class="live"><span class="dot" id="dot"></span><span id="live-label">connecting</span></div>
     </div>
@@ -1082,6 +1083,9 @@ async function refreshAddresses() {
     const r = await fetch("/api/addresses", { cache: "no-store" });
     if (!r.ok) return;
     const d = await r.json();
+    // Header link to this dashboard over Tailscale (shown only when a Tailscale address exists).
+    const ts = (d.urls || []).find(u => u.label === "Tailscale" || u.label === "Tailscale (DNS)");
+    if (ts) { $("ts-link").href = ts.url; $("ts-link").style.display = "inline-flex"; }
     $("proj-addr").innerHTML = '<span class="mini" style="align-self:center">Reach this Pi at</span>' +
       (d.urls || []).map(u => `<a class="badge info" href="${esc(u.url)}" target="_blank" rel="noopener" title="${esc(u.label)}" style="text-decoration:none">${esc(u.label)}: ${esc(u.url.replace(/^https?:\/\//, ""))}</a>`).join("");
   } catch (e) { /* keep last view */ }
