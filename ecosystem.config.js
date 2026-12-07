@@ -19,6 +19,9 @@ module.exports = {
       time: true,
       env: {
         PYTHONUNBUFFERED: "1",
+        // Optional: Projects panel. See docs/PROJECTS.md.
+        // PI_MONITOR_PROJECTS_FILE: "/home/pi/projects.json",
+        // PI_MONITOR_LIVE_APPS: "Pi Pulse:9130,Grafana:3000",
       },
     },
   ],

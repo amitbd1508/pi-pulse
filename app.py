@@ -327,17 +327,24 @@ def read_services() -> list[dict]:
 # Projects status
 # --------------------------------------------------------------------------
 
-PROJECTS_FILE = Path(os.environ.get("PROJECTS_FILE", str(Path.home() / "dashboard" / "projects.json")))
+PROJECTS_FILE = Path(
+    os.environ.get("PI_MONITOR_PROJECTS_FILE", str(Path(__file__).parent / "data" / "projects.json"))
+).expanduser()
 
-# Local web apps worth showing as live "is it up?" chips: (label, port)
-LIVE_APPS = [
-    ("Hermes dashboard", 9119),
-    ("Pi Pulse", 9130),
-    ("Career-ops", 3010),
-    ("Hermes voice", 8443),
-    ("Hand tracker", 8000),
-    ("Open WebUI", 8090),
-]
+
+def _parse_live_apps(raw: str) -> list[tuple[str, int]]:
+    """Parse "Name:port,Name:port" into [(name, port)]. Bad entries are skipped."""
+    apps: list[tuple[str, int]] = []
+    for part in raw.split(","):
+        name, _, port = part.rpartition(":")
+        if name.strip() and port.strip().isdigit() and 0 < int(port) < 65536:
+            apps.append((name.strip()[:60], int(port)))
+    return apps
+
+
+# Local web apps shown as live "is it up?" chips. Override with
+# PI_MONITOR_LIVE_APPS="Name:port,Name:port".
+LIVE_APPS = _parse_live_apps(os.environ.get("PI_MONITOR_LIVE_APPS", "Pi Pulse:9130"))
 
 
 def _port_open(port: int) -> bool:

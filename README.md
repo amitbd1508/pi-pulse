@@ -33,6 +33,12 @@ _Screenshots are kept out of the repository because they show a private hostname
 - Top processes by CPU and memory, with text filter, sortable columns, and
   Hermes/OpenCode process tagging
 
+### Projects panel (optional)
+
+- Status cards for your projects, read from a JSON file you control
+- "Up / down" chips for local web apps you list
+- Setup in [docs/PROJECTS.md](docs/PROJECTS.md)
+
 ### Hermes monitoring
 
 - Gateway state, PID, version, connected messaging platforms, active work
@@ -235,6 +241,8 @@ unit, or in your shell before starting the app.
 | `PI_MONITOR_CHAT_TOKEN` | *(empty)* | Require this key for `/api/chat` (sent as `X-Chat-Token`) |
 | `PI_MONITOR_ALLOWED_ORIGINS` | *(empty)* | Extra CORS origins (comma-separated, e.g. `https://pi.example.com`); local/Tailscale addresses are allowed automatically |
 | `PI_MONITOR_HERMES_BIN` | auto-detected | Path to the `hermes` executable |
+| `PI_MONITOR_PROJECTS_FILE` | `data/projects.json` | JSON file for the Projects panel ([docs](docs/PROJECTS.md)) |
+| `PI_MONITOR_LIVE_APPS` | `Pi Pulse:9130` | Apps to check, as `Name:port,Name:port` |
 
 After editing `ecosystem.config.js`, apply the change:
 
@@ -257,6 +265,7 @@ pm2 save
 | `GET /api/snapshot` | Current system, process, service and Hermes summary |
 | `GET /api/history?minutes=60` | Bucketed time series (`15`–`10080` minutes) |
 | `GET /api/hermes` | Gateway, sessions, models and process details |
+| `GET /api/projects` | Projects panel data: cards, status counts, live app chips |
 | `GET /api/chat` | Chat transcript, job state and chat configuration |
 | `POST /api/chat` | Send `{"message": "..."}`; returns `202` and runs one Hermes turn |
 | `GET /api/health` | Collector/DB health and row count |
@@ -314,8 +323,8 @@ Pi Pulse is designed for a trusted LAN or a Tailscale network.
 - **Runtime data is private.** `data/metrics.db` contains metrics and chat
   transcripts; it is gitignored and never published.
 
-To report a vulnerability, open a private security advisory on GitHub rather
-than a public issue.
+To report a vulnerability, see [SECURITY.md](SECURITY.md): open a private
+security advisory on GitHub rather than a public issue.
 
 ---
 
@@ -346,6 +355,13 @@ static/icons/           generated app icons (192–1024 px + maskable)
 ecosystem.config.js     PM2 process definition (watch + autorestart)
 install.sh              PM2 installer/updater
 requirements.txt        Python dependencies
+projects.example.json   starting point for the Projects panel
+docs/PROJECTS.md        Projects panel guide
+CONTRIBUTING.md         how to contribute
+CODE_OF_CONDUCT.md      community rules
+SECURITY.md             how to report a vulnerability
+CHANGELOG.md            what changed
+.github/                CI, issue and pull request templates, Dependabot
 data/metrics.db         SQLite history and chat transcript (created at runtime)
 ```
 
@@ -353,15 +369,18 @@ data/metrics.db         SQLite history and chat transcript (created at runtime)
 
 ## Contributing
 
-Issues and pull requests are welcome. Please keep the project dependency-light
-and build-step-free. Before opening a PR:
+Issues and pull requests are welcome. Please read
+[CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md)
+first. Keep the project dependency-light and free of build steps. Before opening
+a PR:
 
 ```bash
 python3 -m py_compile app.py
 node --check sw.js
 ```
 
-If you change the UI, check it at both desktop and phone widths.
+If you change the UI, check it at both desktop and phone widths. Release notes
+live in [CHANGELOG.md](CHANGELOG.md).
 
 ---
 

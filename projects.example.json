@@ -1,0 +1,9 @@
+{
+  "updated": "2026-01-01",
+  "items": [
+    {"name": "Home server backup", "status": "done", "note": "Nightly rsync to the NAS."},
+    {"name": "Garden sensors", "status": "in_progress", "note": "Soldering the soil probe."},
+    {"name": "Waiting on parts", "status": "waiting", "note": "Camera module ordered."},
+    {"name": "Camera upgrade", "status": "todo"}
+  ]
+}
