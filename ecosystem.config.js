@@ -3,6 +3,19 @@
 // Restart: pm2 restart pi-monitor
 // Logs:    pm2 logs pi-monitor
 // Watch:   changes to the app's own files restart the server automatically.
+// Settings live in an optional, git-ignored `.env` file next to this one
+// (KEY=value per line, e.g. PI_MONITOR_HOST, PI_MONITOR_CHAT_TOKEN). Put secrets
+// there, never in this file. See .env.example.
+const fs = require("fs");
+const path = require("path");
+const fileEnv = {};
+try {
+  for (const line of fs.readFileSync(path.join(__dirname, ".env"), "utf8").split("\n")) {
+    const m = line.match(/^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$/);
+    if (m && !line.trim().startsWith("#")) fileEnv[m[1]] = m[2].replace(/^(['"])(.*)\1$/, "$2");
+  }
+} catch (e) { /* no .env file: use defaults */ }
+
 module.exports = {
   apps: [
     {
@@ -19,9 +32,7 @@ module.exports = {
       time: true,
       env: {
         PYTHONUNBUFFERED: "1",
-        // Optional: Projects panel. See docs/PROJECTS.md.
-        // PI_MONITOR_PROJECTS_FILE: "/home/pi/projects.json",
-        // PI_MONITOR_LIVE_APPS: "Pi Pulse:9130,Grafana:3000",
+        ...fileEnv,
       },
     },
   ],

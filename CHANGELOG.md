@@ -5,6 +5,9 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+- One-line installer and a git-ignored `.env` file (`.env.example`) for settings and secrets.
+
 ### Security
 - The server now listens on `127.0.0.1` by default (was `0.0.0.0`).
 - Chat is disabled on a network-reachable server unless `PI_MONITOR_CHAT_TOKEN`

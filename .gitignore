@@ -27,6 +27,7 @@ Thumbs.db
 # Environment overrides (never commit secrets)
 .env
 .env.*
+!.env.example
 
 # Local screenshots (show private host details)
 docs/screenshots/

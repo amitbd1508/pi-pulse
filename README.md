@@ -97,6 +97,17 @@ as unavailable and the chat panel is disabled.
 
 ---
 
+## One-line install
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/amitbd1508/pi-pulse/main/install.sh | bash
+```
+
+This clones the repo to `~/pi-pulse`, starts Pi Pulse under PM2 (restarts on
+crash and on reboot), and creates a private `.env` for your settings. It needs
+`git`, `npm`, and `python3-flask python3-psutil`. Settings and secrets go in
+`.env`, which is git-ignored; see `.env.example`.
+
 ## Quick start
 
 ```bash

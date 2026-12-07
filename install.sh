@@ -2,7 +2,14 @@
 # Install/update Pi Pulse as a persistent PM2-managed process.
 set -euo pipefail
 
-HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# One-line install:  curl -fsSL https://raw.githubusercontent.com/amitbd1508/pi-pulse/main/install.sh | bash
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]:-$PWD/install.sh}")" && pwd)"
+if [ ! -f "$HERE/app.py" ]; then
+  TARGET="${PI_PULSE_DIR:-$HOME/pi-pulse}"
+  command -v git >/dev/null 2>&1 || { echo "git is required." >&2; exit 1; }
+  if [ -d "$TARGET/.git" ]; then git -C "$TARGET" pull --ff-only; else git clone https://github.com/amitbd1508/pi-pulse.git "$TARGET"; fi
+  exec bash "$TARGET/install.sh"
+fi
 PY="${PYTHON:-/usr/bin/python3}"
 PORT="${PI_MONITOR_PORT:-9130}"
 
@@ -53,7 +60,11 @@ else
 fi
 
 echo
-echo "Pi Pulse: http://$(hostname):$PORT"
+if [ ! -f "$HERE/.env" ]; then
+  cp "$HERE/.env.example" "$HERE/.env" && chmod 600 "$HERE/.env"
+  echo "Created $HERE/.env (settings, git-ignored). Edit it, then: pm2 restart pi-monitor --update-env"
+fi
+echo "Pi Pulse: http://$(hostname):$PORT  (see PI_MONITOR_HOST in .env)"
 echo "Status:   pm2 status"
 echo "Logs:     pm2 logs pi-monitor"
 echo "Reload:   pm2 restart pi-monitor"
