@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Python syntax
+        run: python3 -m py_compile app.py
+
+      - name: Service worker syntax
+        run: node --check sw.js
+
+      - name: Manifest is valid JSON
+        run: python3 -c "import json; json.load(open('manifest.webmanifest'))"
+
+      - name: Inline mobile script syntax
+        run: |
+          python3 -c "import re,pathlib; p=pathlib.Path('mobile.html'); pathlib.Path('/tmp/mobile.js').write_text(re.search(r'<script>(.*)</script>', p.read_text(), re.S).group(1))"
+          node --check /tmp/mobile.js

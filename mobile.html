@@ -1,0 +1,1378 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#070b12">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Pi Pulse">
+<meta name="format-detection" content="telephone=no">
+<title>Pi Pulse</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="/static/icons/icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/static/icons/icon-192.png">
+<style>
+  :root{
+    --bg:#070b12; --panel:#0e1520; --panel-2:#111a27; --line:#1d2a3b;
+    --text:#e6edf6; --muted:#8394aa; --dim:#5b6b80;
+    --teal:#2dd4bf; --orange:#fb923c; --violet:#a78bfa; --sky:#38bdf8;
+    --pink:#f472b6; --green:#34d399; --red:#f87171; --amber:#fbbf24;
+    --r:18px; --r-sm:12px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;margin:0;padding:0}
+  html{background:var(--bg)}
+  body{
+    background:
+      radial-gradient(700px 380px at 85% -8%, rgba(45,212,191,.11), transparent 60%),
+      radial-gradient(620px 380px at -10% 12%, rgba(167,139,250,.09), transparent 55%),
+      var(--bg);
+    color:var(--text);
+    font:15px/1.45 ui-sans-serif,system-ui,-apple-system,"SF Pro Text","Segoe UI",Roboto,sans-serif;
+    overscroll-behavior:none;
+  }
+  button,input,select,textarea{font:inherit;color:inherit}
+  button{border:0;background:none;cursor:pointer}
+  h1,h2,h3,p{margin:0}
+  h1{font-size:18px;font-weight:700;letter-spacing:-.02em}
+  h3{font-size:11px;font-weight:650;text-transform:uppercase;letter-spacing:.12em;color:var(--muted)}
+  b{font-weight:650}
+  .mini{font-size:11px;color:var(--dim)}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+
+  #app{
+    display:flex;flex-direction:column;
+    height:var(--app-h, 100dvh);max-width:680px;margin:0 auto;width:100%;
+    padding-top:env(safe-area-inset-top);
+  }
+
+  /* header */
+  .topbar{
+    position:relative;z-index:20;display:flex;align-items:center;gap:10px;
+    padding:10px 15px 9px;border-bottom:1px solid var(--line);
+    background:rgba(7,11,18,.82);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  }
+  .brand{display:flex;align-items:center;gap:9px;min-width:0;flex:1}
+  .brand img{width:34px;height:34px;border-radius:9px;box-shadow:0 4px 14px rgba(45,212,191,.18)}
+  .brand .name{font-size:17px;font-weight:750;letter-spacing:-.02em;line-height:1.05}
+  .brand .sub{
+    display:flex;align-items:center;gap:6px;font-size:11px;color:var(--dim);
+    margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--dim);flex:0 0 auto;transition:background .2s}
+  .dot.ok{background:var(--green);box-shadow:0 0 0 3px rgba(52,211,153,.12)}
+  .dot.bad{background:var(--red);box-shadow:0 0 0 3px rgba(248,113,113,.12)}
+  .icon-btn{
+    width:36px;height:36px;border-radius:11px;display:grid;place-items:center;
+    background:var(--panel);border:1px solid var(--line);color:var(--muted);
+  }
+  .icon-btn:active{transform:scale(.94)}
+  .icon-btn svg{width:18px;height:18px}
+
+  .banner{
+    display:none;margin:10px 14px 0;padding:10px 12px;border-radius:12px;
+    background:rgba(248,113,113,.09);border:1px solid rgba(248,113,113,.3);
+    color:#fca5a5;font-size:12px;
+  }
+  .banner.on{display:block}
+
+  /* main */
+  main{
+    flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;
+    padding:12px 14px calc(18px + env(safe-area-inset-bottom));
+    scroll-behavior:smooth;
+  }
+  main.chat-mode{overflow:hidden;padding:0 14px 0}
+  .tab-panel{display:none}
+  .tab-panel.on{display:block;animation:fade .18s ease}
+  main.chat-mode .tab-panel.on[data-tab="chat"]{display:flex;flex-direction:column;height:100%;min-height:0}
+  @keyframes fade{from{opacity:.4;transform:translateY(3px)}to{opacity:1;transform:none}}
+
+  .card{
+    background:linear-gradient(180deg,var(--panel),#0b131f);
+    border:1px solid var(--line);border-radius:var(--r);
+    padding:14px;margin-bottom:11px;
+    box-shadow:0 10px 26px rgba(0,0,0,.18);
+  }
+  .card-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+  .card-head b{font-size:16px}
+
+  /* install prompt */
+  .install{
+    display:flex;align-items:center;gap:10px;padding:11px 12px;
+    background:linear-gradient(135deg,rgba(45,212,191,.12),rgba(56,189,248,.07));
+    border-color:rgba(45,212,191,.28);
+  }
+  .install img{width:32px;height:32px;border-radius:8px}
+  .install .txt{flex:1;min-width:0}
+  .install b{display:block;font-size:13px}
+  .install span{display:block;font-size:11px;color:var(--muted);margin-top:1px}
+  .install .x{color:var(--dim);font-size:22px;line-height:1;padding:4px 6px}
+
+  /* hero */
+  .hero{display:flex;align-items:center;gap:12px;padding:16px 14px}
+  .hero-main{flex:1;display:flex;align-items:center;gap:14px;min-width:0}
+  .ring{
+    --p:0; --rc:var(--teal);
+    width:132px;height:132px;border-radius:50%;flex:0 0 auto;
+    background:conic-gradient(var(--rc) calc(var(--p) * 1%), #162233 0);
+    display:grid;place-items:center;position:relative;
+    transition:background .4s ease;
+    box-shadow:0 0 32px rgba(45,212,191,.09);
+  }
+  .ring::before{content:"";position:absolute;inset:9px;border-radius:50%;background:linear-gradient(180deg,#0e1724,#0a121c)}
+  .ring-in{position:relative;text-align:center;line-height:1}
+  .ring-in #temp{font-size:38px;font-weight:300;letter-spacing:-.045em;font-variant-numeric:tabular-nums}
+  .ring-in small{display:block;font-size:11px;color:var(--dim);margin-top:5px;letter-spacing:.08em}
+  .hero-info{min-width:0}
+  .eyebrow{font-size:10px;text-transform:uppercase;letter-spacing:.14em;color:var(--dim);margin-bottom:7px}
+  .pill{
+    display:inline-flex;align-items:center;gap:5px;font-size:11px;padding:4px 9px;
+    border-radius:999px;background:rgba(52,211,153,.1);color:var(--green);
+    border:1px solid rgba(52,211,153,.24);margin-top:2px;
+  }
+  .pill.warn{background:rgba(251,191,36,.1);color:var(--amber);border-color:rgba(251,191,36,.28)}
+  .pill.bad{background:rgba(248,113,113,.1);color:var(--red);border-color:rgba(248,113,113,.3)}
+  .hero-side{display:flex;flex-direction:column;gap:8px;flex:0 0 auto}
+  .mini-stat{text-align:right}
+  .mini-stat span{display:block;font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.1em}
+  .mini-stat b{font-size:14px;font-variant-numeric:tabular-nums}
+
+  /* stat grid */
+  .stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:11px}
+  .stat{padding:12px 13px;margin:0}
+  .stat-label{font-size:10px;text-transform:uppercase;letter-spacing:.13em;color:var(--dim)}
+  .stat-value{font-size:24px;font-weight:400;letter-spacing:-.04em;margin:3px 0 7px;font-variant-numeric:tabular-nums}
+  .stat-value small{font-size:12px;color:var(--dim);margin-left:2px}
+  .meter{height:5px;background:#162233;border-radius:999px;overflow:hidden}
+  .meter i{display:block;height:100%;width:0;background:var(--teal);border-radius:999px;transition:width .4s ease,background .3s}
+  .stat-sub{font-size:10px;color:var(--dim);margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  /* network */
+  .net-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .net-row > div{
+    display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;
+    column-gap:7px;align-items:center;background:#0a121d;border:1px solid var(--line);
+    border-radius:var(--r-sm);padding:10px 11px;
+  }
+  .net-arrow{grid-row:1/3;font-size:17px;font-weight:700}
+  .net-arrow.down{color:var(--sky)}
+  .net-arrow.up{color:var(--pink)}
+  .net-row b{font-size:16px;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+  .net-row span:last-child{font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.1em}
+
+  /* gateway */
+  .gw-line{display:flex;align-items:baseline;gap:8px;margin-bottom:8px;min-width:0}
+  .gw-line b{font-size:17px;text-transform:capitalize}
+  .gw-line span{font-size:10px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .badges{display:flex;flex-wrap:wrap;gap:5px}
+  .badge{
+    font-size:10px;padding:3px 7px;border-radius:7px;background:#0a121d;
+    border:1px solid var(--line);color:var(--muted);white-space:nowrap;
+  }
+  .badge.ok{color:var(--green);border-color:rgba(52,211,153,.25);background:rgba(52,211,153,.06)}
+  .badge.warn{color:var(--amber);border-color:rgba(251,191,36,.25);background:rgba(251,191,36,.06)}
+  .badge.bad{color:var(--red);border-color:rgba(248,113,113,.25);background:rgba(248,113,113,.06)}
+  .gw-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:11px;padding-top:11px;border-top:1px solid var(--line)}
+  .gw-stats > div{text-align:center}
+  .gw-stats b{display:block;font-size:18px;font-weight:450;font-variant-numeric:tabular-nums}
+  .gw-stats span{font-size:9px;color:var(--dim);text-transform:uppercase;letter-spacing:.1em}
+  .work-item{display:flex;gap:7px;align-items:center;font-size:10px;color:var(--muted);margin-top:7px}
+  .work-item code{font-family:ui-monospace,monospace;color:var(--sky);background:#0a121d;padding:1px 4px;border-radius:4px;font-size:9px}
+  .work-item span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+
+  .device .row{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid rgba(29,42,59,.6);font-size:12px}
+  .device .row:last-child{border-bottom:0;padding-bottom:0}
+  .device .row span{color:var(--dim);flex:0 0 auto}
+  .device .row b{font-weight:500;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+  /* segmented controls */
+  .seg{display:flex;gap:2px;background:#0a121d;border:1px solid var(--line);border-radius:11px;padding:3px;margin-bottom:11px}
+  .seg button{
+    flex:1;padding:6px 4px;border-radius:8px;font-size:12px;color:var(--dim);
+    transition:background .15s,color .15s;
+  }
+  .seg button.on{background:rgba(45,212,191,.13);color:var(--teal);font-weight:600}
+  .seg.small{margin:8px 0 0}
+  .seg.small button{font-size:11px;padding:5px 3px}
+
+  /* charts */
+  .chart-card{padding:13px 13px 8px}
+  .chart-card canvas{display:block;width:100%;height:104px}
+  .chart-card .card-head{margin-bottom:4px}
+  .chart-card .card-head b{font-size:14px;color:var(--text);font-variant-numeric:tabular-nums}
+
+  /* processes */
+  .sticky-tools{position:sticky;top:-12px;z-index:5;background:linear-gradient(180deg,var(--bg) 78%,transparent);padding:2px 0 8px;margin-top:-2px}
+  .search{
+    width:100%;background:#0b1421;border:1px solid var(--line);border-radius:11px;
+    padding:10px 12px;font-size:14px;outline:none;
+  }
+  .search:focus{border-color:rgba(45,212,191,.4)}
+  .proc-list{display:flex;flex-direction:column;gap:8px}
+  .proc{
+    background:linear-gradient(180deg,var(--panel),#0b131f);border:1px solid var(--line);
+    border-radius:14px;padding:11px 12px;
+  }
+  .proc-top{display:flex;align-items:center;gap:7px;min-width:0}
+  .proc-name{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tag{font-size:8px;text-transform:uppercase;letter-spacing:.08em;padding:2px 5px;border-radius:4px;background:rgba(45,212,191,.12);color:var(--teal);flex:0 0 auto}
+  .proc-meta{font-size:10px;color:var(--dim);margin-top:2px}
+  .proc-cmd{font-family:ui-monospace,monospace;font-size:9px;color:var(--dim);margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.8}
+  .proc-stats{display:flex;gap:12px;margin-top:8px;font-size:10px;color:var(--dim)}
+  .proc-stats b{font-size:13px;color:var(--text);font-weight:550;font-variant-numeric:tabular-nums;margin-right:2px}
+  .proc-stats .hot b{color:var(--red)}
+  .proc-stats .warm b{color:var(--amber)}
+
+  /* hermes */
+  .big-stat{font-size:32px;font-weight:300;letter-spacing:-.05em;line-height:1;font-variant-numeric:tabular-nums}
+  .big-stat small{font-size:12px;color:var(--dim);letter-spacing:0;margin-left:4px}
+  .kv{display:flex;justify-content:space-between;gap:12px;padding:6px 0;font-size:12px;border-bottom:1px solid rgba(29,42,59,.55)}
+  .kv:last-child{border-bottom:0}
+  .kv span{color:var(--dim)}
+  .kv b{font-weight:500;font-variant-numeric:tabular-nums}
+  .model{margin-bottom:10px}
+  .model:last-child{margin-bottom:0}
+  .model-top{display:flex;justify-content:space-between;gap:8px;font-size:11px;margin-bottom:5px}
+  .model-name{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .model-meta{color:var(--dim);white-space:nowrap;font-variant-numeric:tabular-nums}
+  .model-bar{height:5px;background:#162233;border-radius:99px;overflow:hidden}
+  .model-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--violet),var(--sky));border-radius:99px}
+  .session{padding:9px 0;border-bottom:1px solid rgba(29,42,59,.55)}
+  .session:last-child{border-bottom:0;padding-bottom:0}
+  .session-top{display:flex;align-items:center;gap:6px;min-width:0}
+  .session-title{font-size:12px;font-weight:550;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+  .session-meta{display:flex;gap:9px;font-size:10px;color:var(--dim);margin-top:3px;font-variant-numeric:tabular-nums}
+
+  /* chat */
+  .chat-panel{padding:0;min-height:0}
+  .chat-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 0 7px;border-bottom:1px solid var(--line);flex:0 0 auto}
+  .chat-head span:first-child{font-size:11px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .chat-log{
+    flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;
+    display:flex;flex-direction:column;gap:10px;padding:12px 1px 8px;
+  }
+  .chat-empty{color:var(--dim);font-size:12px;text-align:center;margin:auto;max-width:300px;line-height:1.65;padding:20px 0}
+  .chat-empty b{color:var(--muted);font-weight:600}
+  .chat-empty .install-tip{display:inline-block;margin-top:10px;font-size:10px;color:var(--teal);border:1px solid rgba(45,212,191,.3);padding:5px 10px;border-radius:999px}
+  .msg{display:flex;max-width:88%}
+  .msg.user{align-self:flex-end}
+  .msg .bubble{border:1px solid var(--line);background:#111c2b;border-radius:14px;padding:8px 11px 9px;min-width:70px}
+  .msg.user .bubble{background:rgba(45,212,191,.1);border-color:rgba(45,212,191,.32);border-bottom-right-radius:5px}
+  .msg.assistant .bubble{border-bottom-left-radius:5px}
+  .msg.error .bubble{background:rgba(248,113,113,.07);border-color:rgba(248,113,113,.36)}
+  .msg.pending .bubble{border-style:dashed}
+  .msg .who{font-size:8px;color:var(--dim);text-transform:uppercase;letter-spacing:.1em;margin-bottom:3px}
+  .msg .who .msg-time{text-transform:none;letter-spacing:0;margin-left:5px;font-family:ui-monospace,monospace}
+  .msg .body{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;line-height:1.5}
+  .msg.pending .body{color:var(--muted)}
+  .msg.error .body{color:#fca5a5}
+  .typing{display:inline-flex;gap:3px;margin-right:5px;vertical-align:middle}
+  .typing i{width:4px;height:4px;border-radius:50%;background:var(--teal);display:block;animation:blink 1.2s infinite}
+  .typing i:nth-child(2){animation-delay:.17s}
+  .typing i:nth-child(3){animation-delay:.34s}
+  @keyframes blink{0%,80%,100%{opacity:.25}40%{opacity:1}}
+  .chat-suggest{display:flex;gap:6px;overflow-x:auto;padding:2px 0 9px;flex:0 0 auto;scrollbar-width:none}
+  .chat-suggest::-webkit-scrollbar{display:none}
+  .chat-suggest button{
+    white-space:nowrap;font-size:11px;color:var(--muted);background:#0b1421;
+    border:1px solid var(--line);border-radius:999px;padding:5px 10px;
+  }
+  .chat-compose{display:flex;gap:8px;align-items:flex-end;padding:2px 0 6px;flex:0 0 auto}
+  .chat-compose textarea{
+    flex:1;resize:none;min-height:42px;max-height:120px;background:#0b1421;
+    border:1px solid var(--line);border-radius:13px;padding:10px 12px;
+    font-size:14px;line-height:1.35;outline:none;
+  }
+  .chat-compose textarea:focus{border-color:rgba(45,212,191,.42)}
+  .chat-send{
+    width:42px;height:42px;border-radius:50%;display:grid;place-items:center;
+    background:linear-gradient(180deg,#33e0ca,#22bfae);color:#04211d;
+    font-size:20px;font-weight:800;flex:0 0 auto;
+    box-shadow:0 5px 18px rgba(45,212,191,.28);
+  }
+  .chat-send:disabled{opacity:.4;box-shadow:none}
+  .chat-send svg{width:20px;height:20px}
+  .chat-status{font-size:10px;color:var(--dim);padding:0 0 calc(6px + env(safe-area-inset-bottom));flex:0 0 auto}
+  .chat-status.warn{color:var(--amber)}
+  .chat-status.bad{color:var(--red)}
+
+  /* tab bar */
+  .tabbar{
+    display:grid;grid-template-columns:repeat(5,1fr);gap:1px;flex:0 0 auto;
+    padding:5px 5px calc(5px + env(safe-area-inset-bottom));
+    background:rgba(9,14,23,.95);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);
+    border-top:1px solid var(--line);
+  }
+  .tabbar button{
+    display:flex;flex-direction:column;align-items:center;gap:3px;
+    padding:5px 1px;color:var(--dim);font-size:9px;letter-spacing:.02em;
+    border-radius:10px;transition:color .15s,background .15s;
+  }
+  .tabbar button svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .tabbar button.on{color:var(--teal)}
+  .tabbar button:active{background:rgba(45,212,191,.07)}
+
+  /* settings sheet */
+  .sheet{
+    position:fixed;inset:0;z-index:60;display:flex;align-items:flex-end;
+    background:rgba(0,0,0,.58);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);
+    opacity:0;pointer-events:none;transition:opacity .2s ease;
+  }
+  .sheet.open{opacity:1;pointer-events:auto}
+  .sheet-card{
+    width:100%;max-width:680px;margin:0 auto;max-height:90dvh;overflow-y:auto;
+    background:#0d1520;border:1px solid var(--line);border-bottom:0;
+    border-radius:22px 22px 0 0;padding:8px 17px calc(26px + env(safe-area-inset-bottom));
+    transform:translateY(34px);transition:transform .24s cubic-bezier(.2,.8,.2,1);
+  }
+  .sheet.open .sheet-card{transform:none}
+  .sheet-grab{width:38px;height:4px;border-radius:99px;background:#243449;margin:5px auto 13px}
+  .sheet-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:15px}
+  .sheet-head h2{font-size:18px;font-weight:700;letter-spacing:-.02em}
+  .sheet-head button{color:var(--teal);font-size:14px;font-weight:600;padding:4px 2px}
+  .field{margin-bottom:17px}
+  .field > label{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.13em;color:var(--dim);margin-bottom:6px}
+  .field > label span{text-transform:none;letter-spacing:0;color:var(--dim);opacity:.75}
+  .field input[type=text],.field input[type=password],.field select{
+    width:100%;background:#0a121d;border:1px solid var(--line);border-radius:10px;
+    padding:10px 11px;font-size:13px;outline:none;
+  }
+  .field input:focus,.field select:focus{border-color:rgba(45,212,191,.42)}
+  .preset-row{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}
+  .preset-row button{
+    font-size:10px;color:var(--muted);background:#0a121d;border:1px solid var(--line);
+    border-radius:7px;padding:5px 8px;
+  }
+  .preset-row button:active{border-color:rgba(45,212,191,.4);color:var(--teal)}
+  .apply-row{display:flex;gap:7px;margin-top:8px;align-items:center}
+  .apply-row button{
+    background:rgba(45,212,191,.13);border:1px solid rgba(45,212,191,.36);
+    color:var(--teal);border-radius:9px;padding:8px 13px;font-size:12px;font-weight:600;
+  }
+  .apply-row span{font-size:10px;color:var(--dim);flex:1}
+  .help{font-size:11px;color:var(--dim);line-height:1.6;margin-top:6px}
+  .help b{color:var(--muted)}
+  .link-btn{
+    display:block;text-align:center;padding:11px;border-radius:10px;
+    background:#0a121d;border:1px solid var(--line);color:var(--muted);
+    text-decoration:none;font-size:13px;margin-bottom:12px;
+  }
+  .about{text-align:center;font-size:10px;color:var(--dim)}
+  .about b{color:var(--muted);font-weight:500}
+
+  @media (max-width:350px){
+    .ring{width:112px;height:112px}
+    .ring-in #temp{font-size:32px}
+    .hero-side{display:none}
+    .brand .sub{display:none}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="brand">
+      <img src="/static/icons/icon-192.png" alt="">
+      <div style="min-width:0">
+        <div class="name">Pi Pulse</div>
+        <div class="sub"><span class="dot" id="conn-dot"></span><span id="conn-label">connecting…</span></div>
+      </div>
+    </div>
+    <button class="icon-btn" id="refresh-btn" aria-label="Refresh">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+    </button>
+    <button class="icon-btn" id="settings-btn" aria-label="Settings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 .6 1.7 1.7 0 0 0-.4 1.1V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.1-1.55 1.7 1.7 0 0 0-1.88.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-.6-1 1.7 1.7 0 0 0-1.1-.4H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.64 8.5a1.7 1.7 0 0 0-.34-1.88l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-.6 1.7 1.7 0 0 0 .4-1.1V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.1 1.55 1.7 1.7 0 0 0 1.88-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.12.37.4.7.77.9.34.2.72.3 1.1.3H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.55 1.1z"/></svg>
+    </button>
+  </header>
+
+  <div class="banner" id="offline-banner">Can’t reach the Pi. Check that the server is on the same network or Tailscale.</div>
+
+  <main id="main">
+    <!-- HOME -->
+    <section class="tab-panel on" data-tab="home">
+      <div class="card install" id="install-banner" hidden>
+        <img src="/static/icons/icon-192.png" alt="">
+        <div class="txt"><b>Install Pi Pulse</b><span id="install-tip">Tap Share, then “Add to Home Screen”.</span></div>
+        <button class="x" id="install-dismiss" aria-label="Dismiss">×</button>
+      </div>
+
+      <article class="card hero">
+        <div class="hero-main">
+          <div class="ring" id="temp-ring">
+            <div class="ring-in"><span id="temp">—</span><small>°C SOC</small></div>
+          </div>
+          <div class="hero-info">
+            <div class="eyebrow">Thermal state</div>
+            <div class="pill" id="thermal-pill">—</div>
+            <div class="mini" id="thermal-sub" style="margin-top:8px">waiting for sample…</div>
+          </div>
+        </div>
+        <div class="hero-side">
+          <div class="mini-stat"><span>Fan</span><b id="fan">—</b></div>
+          <div class="mini-stat"><span>CPU</span><b id="home-cpu">—</b></div>
+          <div class="mini-stat"><span>Up</span><b id="home-uptime">—</b></div>
+        </div>
+      </article>
+
+      <div class="stat-grid">
+        <article class="card stat">
+          <div class="stat-label">CPU</div>
+          <div class="stat-value" id="cpu-pct">—</div>
+          <div class="meter"><i id="cpu-bar"></i></div>
+          <div class="stat-sub" id="cpu-sub">—</div>
+        </article>
+        <article class="card stat">
+          <div class="stat-label">Memory</div>
+          <div class="stat-value" id="mem-pct">—</div>
+          <div class="meter"><i id="mem-bar"></i></div>
+          <div class="stat-sub" id="mem-sub">—</div>
+        </article>
+        <article class="card stat">
+          <div class="stat-label">Disk</div>
+          <div class="stat-value" id="disk-pct">—</div>
+          <div class="meter"><i id="disk-bar"></i></div>
+          <div class="stat-sub" id="disk-sub">—</div>
+        </article>
+        <article class="card stat">
+          <div class="stat-label">Swap</div>
+          <div class="stat-value" id="swap-pct">—</div>
+          <div class="meter"><i id="swap-bar"></i></div>
+          <div class="stat-sub" id="swap-sub">—</div>
+        </article>
+      </div>
+
+      <article class="card">
+        <div class="card-head"><h3>Network</h3><span class="mini" id="net-total">—</span></div>
+        <div class="net-row">
+          <div><span class="net-arrow down">↓</span><b id="net-rx">—</b><span>receive</span></div>
+          <div><span class="net-arrow up">↑</span><b id="net-tx">—</b><span>transmit</span></div>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="card-head"><h3>Hermes gateway</h3><span class="dot" id="gw-dot"></span></div>
+        <div class="gw-line"><b id="gw-state">—</b><span id="gw-meta">—</span></div>
+        <div class="badges" id="gw-platforms"></div>
+        <div class="gw-stats">
+          <div><b id="gw-live">—</b><span>live</span></div>
+          <div><b id="gw-today">—</b><span>today</span></div>
+          <div><b id="gw-msgs">—</b><span>messages</span></div>
+        </div>
+      </article>
+
+      <article class="card device">
+        <div class="row"><span>Device</span><b id="dev-model">—</b></div>
+        <div class="row"><span>Host</span><b id="dev-host">—</b></div>
+        <div class="row"><span>Kernel</span><b id="dev-kernel">—</b></div>
+        <div class="row"><span>SQLite history</span><b id="dev-db">—</b></div>
+      </article>
+    </section>
+
+    <!-- CHARTS -->
+    <section class="tab-panel" data-tab="charts">
+      <div class="seg" id="range-seg">
+        <button data-min="15">15m</button>
+        <button data-min="60" class="on">1h</button>
+        <button data-min="360">6h</button>
+        <button data-min="1440">24h</button>
+        <button data-min="10080">7d</button>
+      </div>
+      <article class="card chart-card">
+        <div class="card-head"><h3>CPU</h3><b id="chart-cpu-val">—</b></div>
+        <canvas id="chart-cpu"></canvas>
+      </article>
+      <article class="card chart-card">
+        <div class="card-head"><h3>Temperature</h3><b id="chart-temp-val">—</b></div>
+        <canvas id="chart-temp"></canvas>
+      </article>
+      <article class="card chart-card">
+        <div class="card-head"><h3>Memory</h3><b id="chart-mem-val">—</b></div>
+        <canvas id="chart-mem"></canvas>
+      </article>
+      <article class="card chart-card">
+        <div class="card-head"><h3>Network</h3><b id="chart-net-val">—</b></div>
+        <canvas id="chart-net"></canvas>
+      </article>
+    </section>
+
+    <!-- PROCESSES -->
+    <section class="tab-panel" data-tab="proc">
+      <div class="sticky-tools">
+        <input class="search" id="proc-q" placeholder="Filter processes…" autocomplete="off" autocapitalize="none" spellcheck="false">
+        <div class="seg small" id="proc-sort">
+          <button data-sort="cpu" class="on">CPU</button>
+          <button data-sort="mem">Memory</button>
+          <button data-sort="name">Name</button>
+        </div>
+        <div class="mini" id="proc-count" style="padding:6px 2px 0">—</div>
+      </div>
+      <div class="proc-list" id="proc-list"></div>
+    </section>
+
+    <!-- HERMES -->
+    <section class="tab-panel" data-tab="hermes">
+      <article class="card">
+        <div class="card-head"><h3>Gateway</h3><span class="dot" id="h-gw-dot"></span></div>
+        <div class="gw-line"><b id="h-gw-state">—</b><span id="h-gw-meta">—</span></div>
+        <div class="badges" id="h-gw-platforms"></div>
+        <div id="h-gw-work"></div>
+      </article>
+      <div class="stat-grid">
+        <article class="card stat">
+          <div class="stat-label">Live sessions</div>
+          <div class="stat-value" id="h-live">—</div>
+          <div class="stat-sub" id="h-total">—</div>
+        </article>
+        <article class="card stat">
+          <div class="stat-label">Messages today</div>
+          <div class="stat-value" id="h-msgs">—</div>
+          <div class="stat-sub" id="h-today">—</div>
+        </article>
+      </div>
+      <article class="card">
+        <div class="card-head"><h3>Tokens &amp; cost</h3><b id="h-tokens">—</b></div>
+        <div class="kv"><span>Input</span><b id="h-tin">—</b></div>
+        <div class="kv"><span>Output</span><b id="h-tout">—</b></div>
+        <div class="kv"><span>Estimated cost</span><b id="h-cost">—</b></div>
+        <div class="kv"><span>Hermes processes</span><b id="h-procs">—</b></div>
+      </article>
+      <article class="card">
+        <div class="card-head"><h3>Models · 7 days</h3><span class="mini">tokens</span></div>
+        <div id="h-models"><div class="mini">loading…</div></div>
+      </article>
+      <article class="card">
+        <div class="card-head"><h3>Recent sessions</h3><span class="mini" id="h-sessions-note">—</span></div>
+        <div id="h-sessions"><div class="mini">loading…</div></div>
+      </article>
+    </section>
+
+    <!-- CHAT -->
+    <section class="tab-panel chat-panel" data-tab="chat">
+      <div class="chat-head"><span id="chat-note">Pi Pulse Chat</span><span class="mini" id="chat-tools"></span></div>
+      <div class="chat-log" id="chat-log">
+        <div class="chat-empty" id="chat-empty">
+          <b>Ask Hermes about this Pi.</b><br>
+          Every message carries a fresh snapshot of CPU, temperature, memory, disk, network and gateway activity.
+        </div>
+      </div>
+      <div class="chat-suggest" id="chat-suggest">
+        <button>How is the Pi doing?</button>
+        <button>What is using the most memory?</button>
+        <button>Anything unhealthy?</button>
+        <button>Summarize Hermes today.</button>
+      </div>
+      <div class="chat-compose">
+        <textarea id="chat-input" rows="1" placeholder="Message Hermes…" aria-label="Message Hermes" enterkeyhint="send" autocapitalize="sentences"></textarea>
+        <button class="chat-send" id="chat-send" aria-label="Send">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>
+        </button>
+      </div>
+      <div class="chat-status" id="chat-status">connecting…</div>
+    </section>
+  </main>
+
+  <nav class="tabbar" id="tabbar">
+    <button data-tab="home" class="on">
+      <svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9 21v-7h6v7"/></svg>
+      <span>Home</span>
+    </button>
+    <button data-tab="charts">
+      <svg viewBox="0 0 24 24"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/></svg>
+      <span>Charts</span>
+    </button>
+    <button data-tab="proc">
+      <svg viewBox="0 0 24 24"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h10"/></svg>
+      <span>Processes</span>
+    </button>
+    <button data-tab="hermes">
+      <svg viewBox="0 0 24 24"><path d="M13 2 4.5 13H11l-1 9 8.5-11H12l1-9Z"/></svg>
+      <span>Hermes</span>
+    </button>
+    <button data-tab="chat">
+      <svg viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 0 1-8.5 8.5 9 9 0 0 1-3.8-.8L3 21l1.8-5.7a8.5 8.5 0 1 1 16.2-3.8Z"/></svg>
+      <span>Chat</span>
+    </button>
+  </nav>
+</div>
+
+<!-- SETTINGS -->
+<div class="sheet" id="sheet" aria-hidden="true">
+  <div class="sheet-card" role="dialog" aria-modal="true" aria-label="Settings">
+    <div class="sheet-grab"></div>
+    <div class="sheet-head"><h2>Settings</h2><button id="sheet-close">Done</button></div>
+
+    <div class="field">
+      <label>Pi Pulse server</label>
+      <input id="server-input" type="text" inputmode="url" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="http://raspberrypi.local:9130">
+      <div class="preset-row" id="preset-row">
+        <button data-url="origin">This page</button>
+      </div>
+      <div class="apply-row">
+        <button id="server-apply">Apply</button>
+        <span id="test-status">Use Tailscale when away from home.</span>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Chat key <span>· optional</span></label>
+      <input id="token-input" type="password" autocomplete="off" spellcheck="false" placeholder="PI_MONITOR_CHAT_TOKEN">
+      <p class="help">Only needed if the dashboard sets <b>PI_MONITOR_CHAT_TOKEN</b>. Stored on this device.</p>
+    </div>
+
+    <div class="field">
+      <label>Refresh rate</label>
+      <select id="refresh-select">
+        <option value="2000">Every 2 seconds</option>
+        <option value="3000">Every 3 seconds</option>
+        <option value="5000">Every 5 seconds</option>
+        <option value="10000">Every 10 seconds</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label>Install on iPhone</label>
+      <p class="help">
+        Open this page in <b>Safari</b>, tap <b>Share</b>, then <b>Add to Home Screen</b>.
+        It opens full-screen with its own icon. Use the <b>Tailscale</b> address when you’re away.
+      </p>
+    </div>
+
+    <a class="link-btn" id="full-dashboard" href="/?desktop=1" target="_blank" rel="noopener">Open full dashboard</a>
+    <p class="about"><b>Pi Pulse</b> · mobile app <span id="app-version">v1</span></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const DASH = "—";
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const num = (v, d = 1) => (v == null || Number.isNaN(Number(v))) ? DASH : Number(v).toFixed(d);
+const clamp = (v) => Math.max(0, Math.min(100, Number(v) || 0));
+const heat = (v) => v >= 85 ? "var(--red)" : v >= 65 ? "var(--amber)" : "var(--teal)";
+
+function fmtBytes(n) {
+  if (n == null || Number.isNaN(Number(n))) return DASH;
+  const u = ["B", "KB", "MB", "GB", "TB"]; let v = Number(n), i = 0;
+  while (v >= 1024 && i < u.length - 1) { v /= 1024; i++; }
+  return `${v.toFixed(v >= 100 || i === 0 ? 0 : 1)} ${u[i]}`;
+}
+const fmtRate = (n) => fmtBytes(n) + "/s";
+function fmtTok(n) {
+  if (n == null) return DASH;
+  if (n >= 1e9) return (n / 1e9).toFixed(1) + "B";
+  if (n >= 1e6) return (n / 1e6).toFixed(1) + "M";
+  if (n >= 1e3) return (n / 1e3).toFixed(1) + "k";
+  return String(Math.round(n));
+}
+function fmtDur(s) {
+  if (s == null) return DASH;
+  s = Math.max(0, Math.floor(s));
+  const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60);
+  if (d) return `${d}d ${h}h`;
+  if (h) return `${h}h ${m}m`;
+  return `${m}m`;
+}
+function ago(ts) {
+  if (!ts) return DASH;
+  const s = Math.max(0, Date.now() / 1000 - ts);
+  if (s < 60) return `${Math.floor(s)}s ago`;
+  if (s < 3600) return `${Math.floor(s / 60)}m ago`;
+  if (s < 86400) return `${Math.floor(s / 3600)}h ago`;
+  return `${Math.floor(s / 86400)}d ago`;
+}
+const mbps = (bps) => {
+  if (bps == null) return DASH;
+  const b = Number(bps);
+  if (b >= 1e6) return (b / 1e6).toFixed(b >= 1e7 ? 0 : 1) + " Mb/s";
+  return (b / 1e3).toFixed(0) + " kb/s";
+};
+
+/* ------------------------------ state ------------------------------ */
+const ORIGIN = location.origin;
+const LS = {
+  base: "piPulse.base",
+  token: "piPulse.chatToken",
+  refresh: "piPulse.refreshMs",
+  install: "piPulse.installDismissed",
+};
+let baseURL = norm(localStorage.getItem(LS.base) || "");
+let chatToken = localStorage.getItem(LS.token) || "";
+let refreshMs = Number(localStorage.getItem(LS.refresh)) || 3000;
+let snap = null, hist = null, hermes = null, chat = null;
+let rangeMin = 60, procSort = "cpu", activeTab = "home";
+let snapshotTimer = null, hermesTimer = null, histTimer = null, chatTimer = null;
+let chatSig = null, chatPosting = false, chatAuth = false;
+
+function norm(u) {
+  u = String(u || "").trim().replace(/\/+$/, "");
+  if (u && !/^https?:\/\//i.test(u)) u = "http://" + u;
+  return u;
+}
+function apiURL(path) { return (baseURL || ORIGIN) + path; }
+function chatHeaders() {
+  const h = {};
+  if (chatToken) h["X-Chat-Token"] = chatToken;
+  return h;
+}
+async function getJSON(path, ms = 8000) {
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), ms);
+  try {
+    const opts = { cache: "no-store", signal: ctrl.signal };
+    if (path.startsWith("/api/chat")) opts.headers = chatHeaders();
+    const r = await fetch(apiURL(path), opts);
+    if (!r.ok) throw Object.assign(new Error("http " + r.status), { status: r.status });
+    return await r.json();
+  } finally { clearTimeout(t); }
+}
+
+/* ------------------------------ chrome ------------------------------ */
+function setConn(ok, label) {
+  $("conn-dot").className = "dot " + (ok ? "ok" : "bad");
+  $("conn-label").textContent = label;
+  $("offline-banner").classList.toggle("on", !ok && label !== "starting");
+}
+function setStatus(text, cls) {
+  const el = $("chat-status");
+  el.textContent = text;
+  el.className = "chat-status" + (cls ? " " + cls : "");
+}
+function tab(name) {
+  activeTab = name;
+  document.querySelectorAll(".tab-panel").forEach(p => p.classList.toggle("on", p.dataset.tab === name));
+  document.querySelectorAll("#tabbar button").forEach(b => b.classList.toggle("on", b.dataset.tab === name));
+  $("main").classList.toggle("chat-mode", name === "chat");
+  if (name === "charts") { requestAnimationFrame(drawCharts); }
+  if (name === "proc") renderProcesses();
+  if (name === "chat") { refreshChat(); requestAnimationFrame(() => scrollChat(true)); }
+}
+document.querySelectorAll("#tabbar button").forEach(b => b.addEventListener("click", () => tab(b.dataset.tab)));
+
+/* ------------------------------ home ------------------------------ */
+function renderHome(s) {
+  const c = s.cpu, m = s.mem, d = s.disk, n = s.net, sw = s.swap, t = s.throttled || {};
+  const temp = s.temp_c;
+  $("temp").textContent = temp == null ? DASH : num(temp, 1);
+  const ring = $("temp-ring");
+  const pct = temp == null ? 0 : clamp((temp - 20) / 70 * 100);
+  const rc = temp == null ? "var(--teal)" : temp >= 80 ? "var(--red)" : temp >= 70 ? "var(--amber)" : "var(--teal)";
+  ring.style.setProperty("--p", pct.toFixed(1));
+  ring.style.setProperty("--rc", rc);
+
+  const cur = t.current || [], occ = t.occurred || [];
+  const pill = $("thermal-pill");
+  if (cur.length) {
+    pill.textContent = "⚠ " + cur.join(", ");
+    pill.className = "pill bad";
+    $("thermal-sub").textContent = "Throttling right now";
+  } else if (occ.length) {
+    pill.textContent = "OK now";
+    pill.className = "pill warn";
+    $("thermal-sub").textContent = "Past: " + occ.join(", ");
+  } else {
+    pill.textContent = "Normal";
+    pill.className = "pill";
+    $("thermal-sub").textContent = "No throttling recorded";
+  }
+  $("fan").textContent = s.fan_rpm == null ? DASH : s.fan_rpm.toLocaleString() + " rpm";
+  $("home-cpu").textContent = num(c.percent, 0) + "%";
+  $("home-uptime").textContent = fmtDur(s.uptime_s);
+
+  $("cpu-pct").innerHTML = `${num(c.percent, 0)}<small>%</small>`;
+  $("cpu-bar").style.width = clamp(c.percent) + "%";
+  $("cpu-bar").style.background = heat(c.percent);
+  $("cpu-sub").textContent = `load ${c.load.map(v => Number(v).toFixed(2)).join(" · ")}`;
+
+  $("mem-pct").innerHTML = `${num(m.percent, 0)}<small>%</small>`;
+  $("mem-bar").style.width = clamp(m.percent) + "%";
+  $("mem-bar").style.background = m.percent >= 90 ? "var(--red)" : m.percent >= 75 ? "var(--amber)" : "var(--violet)";
+  $("mem-sub").textContent = `${fmtBytes(m.used)} of ${fmtBytes(m.total)}`;
+
+  $("disk-pct").innerHTML = `${num(d.percent, 0)}<small>%</small>`;
+  $("disk-bar").style.width = clamp(d.percent) + "%";
+  $("disk-bar").style.background = d.percent >= 90 ? "var(--red)" : d.percent >= 75 ? "var(--amber)" : "var(--sky)";
+  $("disk-sub").textContent = `${fmtBytes(d.used)} of ${fmtBytes(d.total)}`;
+
+  $("swap-pct").innerHTML = sw.total ? `${num(sw.percent, 0)}<small>%</small>` : DASH;
+  $("swap-bar").style.width = clamp(sw.percent) + "%";
+  $("swap-bar").style.background = sw.percent >= 80 ? "var(--amber)" : "var(--green)";
+  $("swap-sub").textContent = sw.total ? `${fmtBytes(sw.used)} of ${fmtBytes(sw.total)}` : "not configured";
+
+  $("net-rx").textContent = mbps(n.rx_bps);
+  $("net-tx").textContent = mbps(n.tx_bps);
+  $("net-total").textContent = `↓ ${fmtBytes(n.rx_bps)}/s · ↑ ${fmtBytes(n.tx_bps)}/s`;
+
+  renderGateway(s.hermes.gateway || {}, s.hermes.counts || {}, "");
+  $("dev-model").textContent = s.system.model;
+  $("dev-host").textContent = s.system.hostname;
+  $("dev-kernel").textContent = s.system.kernel;
+  $("dev-db").textContent = `${fmtBytes(s.system.db_size)} · ${s.system.retention_days}d · ${s.system.sample_interval}s`;
+  document.title = `${num(temp, 1)}°C · Pi Pulse`;
+}
+
+function renderGateway(g, counts, prefix) {
+  const p = prefix ? prefix + "-" : "";
+  const dot = $(p + "gw-dot");
+  if (dot) dot.className = "dot " + (g.up ? (g.state === "running" ? "ok" : "bad") : "bad");
+  if ($(p + "gw-state")) $(p + "gw-state").textContent = g.up ? (g.state || "running") : "offline";
+  const bits = [];
+  if (g.pid) bits.push("pid " + g.pid);
+  if (g.version) bits.push("v" + g.version);
+  bits.push(`${g.active_agents ?? 0} active`);
+  if ($(p + "gw-meta")) $(p + "gw-meta").textContent = bits.join(" · ");
+  if ($(p + "gw-platforms")) {
+    const plats = Object.entries(g.platforms || {});
+    $(p + "gw-platforms").innerHTML = plats.length
+      ? plats.map(([name, state]) => {
+          const ok = state === "connected" || state === "ready" || state === "running";
+          return `<span class="badge ${ok ? "ok" : "warn"}">${esc(name)} · ${esc(state)}</span>`;
+        }).join("")
+      : `<span class="badge">no platforms</span>`;
+  }
+  if ($(p + "gw-live")) $(p + "gw-live").textContent = counts.sessions_live ?? DASH;
+  if ($(p + "gw-today")) $(p + "gw-today").textContent = counts.sessions_today ?? DASH;
+  if ($(p + "gw-msgs")) $(p + "gw-msgs").textContent = counts.messages_today ?? DASH;
+}
+
+function renderHermesGateway(g) {
+  renderGateway(g, {}, "h");
+  const work = g.active_work || [];
+  $("h-gw-work").innerHTML = work.length
+    ? work.map(w => `<div class="work-item"><code>${esc(w.kind || "task")}</code><span>${esc(w.command || "")}</span><span class="mono">${w.elapsed_s != null ? Math.round(w.elapsed_s) + "s" : ""}</span></div>`).join("")
+    : "";
+}
+
+/* ------------------------------ charts ------------------------------ */
+function drawChart(canvas, series, opts = {}) {
+  if (!canvas) return;
+  const dpr = window.devicePixelRatio || 1;
+  const w = canvas.clientWidth || 300, h = canvas.clientHeight || 104;
+  canvas.width = Math.max(1, Math.round(w * dpr));
+  canvas.height = Math.max(1, Math.round(h * dpr));
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  const points = series.flatMap(s => s.pts).filter(p => Number.isFinite(p[1]));
+  if (points.length < 2) {
+    ctx.fillStyle = "rgba(131,148,170,.6)";
+    ctx.font = "11px ui-monospace,monospace";
+    ctx.textAlign = "center";
+    ctx.fillText("collecting…", w / 2, h / 2);
+    return;
+  }
+  let t0 = Infinity, t1 = -Infinity, lo = Infinity, hi = -Infinity;
+  for (const p of points) {
+    t0 = Math.min(t0, p[0]); t1 = Math.max(t1, p[0]);
+    lo = Math.min(lo, p[1]); hi = Math.max(hi, p[1]);
+  }
+  if (opts.zero) lo = 0;
+  if (hi === lo) hi = lo + 1;
+  hi += (hi - lo) * 0.12;
+  const pad = { l: 3, r: 3, t: 9, b: 7 };
+  const X = t => pad.l + ((t - t0) / (t1 - t0 || 1)) * (w - pad.l - pad.r);
+  const Y = v => h - pad.b - ((v - lo) / (hi - lo)) * (h - pad.t - pad.b);
+  ctx.strokeStyle = "rgba(131,148,170,.12)";
+  ctx.lineWidth = 1;
+  for (let i = 0; i <= 3; i++) {
+    const y = pad.t + (h - pad.t - pad.b) * i / 3;
+    ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
+  }
+  for (const s of series) {
+    const pts = s.pts.filter(p => Number.isFinite(p[1]));
+    if (!pts.length) continue;
+    ctx.beginPath();
+    ctx.moveTo(X(pts[0][0]), Y(pts[0][1]));
+    for (let i = 1; i < pts.length; i++) ctx.lineTo(X(pts[i][0]), Y(pts[i][1]));
+    ctx.strokeStyle = s.color;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    if (opts.fill !== false && series.length === 1) {
+      const g = ctx.createLinearGradient(0, pad.t, 0, h - pad.b);
+      g.addColorStop(0, s.color + "55");
+      g.addColorStop(1, s.color + "00");
+      ctx.lineTo(X(pts[pts.length - 1][0]), h - pad.b);
+      ctx.lineTo(X(pts[0][0]), h - pad.b);
+      ctx.closePath();
+      ctx.fillStyle = g;
+      ctx.fill();
+    }
+    const last = pts[pts.length - 1];
+    ctx.beginPath();
+    ctx.arc(X(last[0]), Y(last[1]), 2.4, 0, Math.PI * 2);
+    ctx.fillStyle = s.color;
+    ctx.fill();
+  }
+  ctx.fillStyle = "rgba(131,148,170,.75)";
+  ctx.font = "10px ui-monospace,monospace";
+  ctx.textAlign = "right";
+  ctx.fillText(opts.fmt ? opts.fmt(hi) : hi.toFixed(0), w - pad.r, 9);
+}
+
+function drawCharts() {
+  if (!hist || !hist.points) return;
+  const pts = hist.points;
+  const col = (i, div = 1) => pts.map(p => [p[0], p[i] == null ? null : p[i] / div]);
+  drawChart($("chart-cpu"), [{ pts: col(1), color: "#2dd4bf" }], { zero: true, fmt: v => v.toFixed(0) + "%" });
+  drawChart($("chart-temp"), [{ pts: col(2), color: "#fb923c" }], { fmt: v => v.toFixed(0) + "°" });
+  drawChart($("chart-mem"), [{ pts: col(3), color: "#a78bfa" }], { zero: true, fmt: v => v.toFixed(0) + "%" });
+  drawChart($("chart-net"), [
+    { pts: col(5, 1e6), color: "#38bdf8" },
+    { pts: col(6, 1e6), color: "#f472b6" },
+  ], { zero: true, fill: false, fmt: v => v.toFixed(1) + " Mb" });
+
+  const last = pts[pts.length - 1];
+  if (last) {
+    $("chart-cpu-val").textContent = num(last[1], 1) + "%";
+    $("chart-temp-val").textContent = num(last[2], 1) + "°C";
+    $("chart-mem-val").textContent = num(last[3], 1) + "%";
+    $("chart-net-val").textContent = `↓${mbps(last[5])} ↑${mbps(last[6])}`;
+  }
+}
+
+async function loadHistory(min) {
+  rangeMin = min;
+  try {
+    hist = await getJSON(`/api/history?minutes=${min}`, 12000);
+    drawCharts();
+  } catch (e) { /* snapshot loop reports connectivity */ }
+}
+document.querySelectorAll("#range-seg button").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll("#range-seg button").forEach(x => x.classList.remove("on"));
+  b.classList.add("on");
+  loadHistory(Number(b.dataset.min));
+}));
+
+/* ------------------------------ processes ------------------------------ */
+const numKeys = new Set(["pid", "cpu", "mem", "rss"]);
+function renderProcesses() {
+  const procs = (snap && snap.processes) || [];
+  const q = ($("proc-q").value || "").toLowerCase();
+  let rows = procs.filter(p => !q || (p.name + " " + p.cmd + " " + p.user).toLowerCase().includes(q));
+  rows.sort((a, b) => {
+    const k = procSort;
+    if (numKeys.has(k)) return ((a[k] || 0) - (b[k] || 0));
+    return String(a[k] || "").localeCompare(String(b[k] || ""));
+  });
+  if (procSort !== "name") rows.reverse();
+  $("proc-count").textContent = `${rows.length} of ${procs.length} processes`;
+  if (!rows.length) {
+    $("proc-list").innerHTML = `<div class="card mini" style="text-align:center;padding:24px">no matching processes</div>`;
+    return;
+  }
+  $("proc-list").innerHTML = rows.slice(0, 80).map(p => {
+    const cpuCls = p.cpu >= 80 ? "hot" : p.cpu >= 30 ? "warm" : "";
+    const memCls = p.mem >= 20 ? "warm" : "";
+    return `<article class="proc">
+      <div class="proc-top"><span class="proc-name">${esc(p.name)}</span>${p.hermes ? '<span class="tag">hermes</span>' : ""}</div>
+      <div class="proc-meta">pid ${p.pid} · ${esc(p.user)}</div>
+      <div class="proc-cmd">${esc(p.cmd || p.name)}</div>
+      <div class="proc-stats">
+        <span class="${cpuCls}"><b>${num(p.cpu, 1)}</b>% CPU</span>
+        <span class="${memCls}"><b>${num(p.mem, 1)}</b>% MEM</span>
+        <span><b>${fmtBytes(p.rss)}</b></span>
+      </div>
+    </article>`;
+  }).join("");
+}
+$("proc-q").addEventListener("input", renderProcesses);
+document.querySelectorAll("#proc-sort button").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll("#proc-sort button").forEach(x => x.classList.remove("on"));
+  b.classList.add("on");
+  procSort = b.dataset.sort;
+  renderProcesses();
+}));
+
+/* ------------------------------ hermes ------------------------------ */
+function renderHermes(d) {
+  hermes = d;
+  renderHermesGateway(d.gateway || {});
+  const c = d.counts || {};
+  $("h-live").textContent = c.sessions_live ?? DASH;
+  $("h-total").textContent = `${c.sessions_total ?? DASH} total sessions`;
+  $("h-msgs").textContent = c.messages_today ?? DASH;
+  $("h-today").textContent = `${c.sessions_today ?? DASH} started today`;
+  const tin = Number(c.tokens_in || 0), tout = Number(c.tokens_out || 0);
+  $("h-tokens").textContent = fmtTok(tin + tout);
+  $("h-tin").textContent = fmtTok(tin);
+  $("h-tout").textContent = fmtTok(tout);
+  $("h-cost").textContent = "$" + Number(c.cost || 0).toFixed(2);
+  const hp = d.processes || {};
+  $("h-procs").textContent = hp.count == null ? DASH : `${hp.count} · ${fmtBytes(hp.rss)}`;
+
+  const models = d.models || [];
+  const max = Math.max(1, ...models.map(m => m.tokens || 0));
+  $("h-models").innerHTML = models.length
+    ? models.map(m => `<div class="model">
+        <div class="model-top"><span class="model-name">${esc(m.model)}</span><span class="model-meta">${fmtTok(m.tokens)} · $${Number(m.cost || 0).toFixed(2)}</span></div>
+        <div class="model-bar"><i style="width:${Math.max(2, (m.tokens / max) * 100)}%"></i></div>
+      </div>`).join("")
+    : `<div class="mini">no model usage recorded</div>`;
+
+  const sessions = d.recent_sessions || [];
+  $("h-sessions-note").textContent = `${sessions.length} shown`;
+  $("h-sessions").innerHTML = sessions.length
+    ? sessions.slice(0, 8).map(s => `<div class="session">
+        <div class="session-top"><span class="session-title">${esc(s.title)}</span>
+          <span class="badge ${s.ended ? "" : "ok"}">${s.ended ? "ended" : "live"}</span></div>
+        <div class="session-meta"><span>${esc(s.source)}</span><span>${s.messages} msgs</span><span>${fmtTok((s.tokens_in || 0) + (s.tokens_out || 0))} tok</span><span>$${Number(s.cost || 0).toFixed(2)}</span><span>${ago(s.last_activity_at || s.started_at)}</span></div>
+      </div>`).join("")
+    : `<div class="mini">no sessions yet</div>`;
+}
+
+/* ------------------------------ chat ------------------------------ */
+const chatEmptyHtml = $("chat-log").innerHTML;
+function chatClock(ts) {
+  if (!ts) return "";
+  return new Date(ts * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+}
+function atBottom() {
+  const log = $("chat-log");
+  return log.scrollHeight - log.scrollTop - log.clientHeight < 70;
+}
+function scrollChat(force) {
+  const log = $("chat-log");
+  if (force || atBottom()) log.scrollTop = log.scrollHeight;
+}
+function autoGrow() {
+  const el = $("chat-input");
+  el.style.height = "auto";
+  el.style.height = Math.min(el.scrollHeight, 120) + "px";
+}
+function syncChatControls() {
+  const usable = !!(chat && chat.available);
+  const running = !!(chat && chat.job && chat.job.status === "running");
+  $("chat-input").disabled = !usable;
+  $("chat-send").disabled = !usable || running || chatPosting;
+}
+function renderChat(d) {
+  chat = d;
+  const cfg = d.config || {};
+  $("chat-note").textContent = cfg.session || "Pi Pulse Chat";
+  $("chat-tools").textContent = cfg.full_tools ? "full tools" : `tools: ${cfg.toolsets || "restricted"}`;
+  const msgs = d.messages || [];
+  const running = d.job && d.job.status === "running";
+  const sig = JSON.stringify(msgs.map(m => [m.id, m.status, m.content]));
+  if (sig !== chatSig) {
+    chatSig = sig;
+    const log = $("chat-log");
+    const stick = atBottom();
+    if (msgs.length) {
+      log.innerHTML = msgs.map(m => {
+        const role = m.role === "user" ? "user" : "assistant";
+        const cls = ["msg", role];
+        if (m.status === "error") cls.push("error");
+        if (m.status === "pending") cls.push("pending");
+        const who = role === "user" ? "You" : "Hermes";
+        let tail = "";
+        if (m.meta && m.meta.tokens && m.meta.tokens.total) tail = ` · ${fmtTok(m.meta.tokens.total)} tok`;
+        if (m.meta && m.meta.duration_ms) tail += ` · ${(m.meta.duration_ms / 1000).toFixed(1)}s`;
+        const body = m.status === "pending"
+          ? `<span class="typing"><i></i><i></i><i></i></span>${esc(m.content || "Hermes is thinking…")}`
+          : esc(m.content);
+        return `<div class="${cls.join(" ")}"><div class="bubble">
+          <div class="who">${who} <span class="msg-time">${chatClock(m.ts)}${esc(tail)}</span></div>
+          <div class="body">${body}</div>
+        </div></div>`;
+      }).join("");
+    } else {
+      log.innerHTML = chatEmptyHtml;
+    }
+    scrollChat(stick);
+  }
+  syncChatControls();
+  if (!d.available) setStatus(`Hermes not available on ${baseURL || ORIGIN}`, "bad");
+  else if (running) setStatus(`Hermes is thinking… ${num(d.job.elapsed_s, 1)}s`, "warn");
+  else if (chatAuth) setStatus("chat key required — add it in Settings", "warn");
+  else if (d.job && d.job.status === "error") setStatus("last reply failed", "bad");
+  else setStatus(msgs.length ? "ready" : "ready · ask about this Pi", "");
+}
+
+async function refreshChat() {
+  clearTimeout(chatTimer);
+  let delay = 7000;
+  try {
+    const r = await getJSON("/api/chat");
+    chatAuth = false;
+    renderChat(r);
+    delay = r.job && r.job.status === "running" ? 1200 : 7000;
+  } catch (e) {
+    if (e.status === 401) {
+      chatAuth = true;
+      setStatus("chat key required — add it in Settings", "warn");
+      delay = 20000;
+    } else {
+      delay = 8000;
+    }
+  }
+  if (!document.hidden) chatTimer = setTimeout(refreshChat, delay);
+}
+
+async function sendChat() {
+  const input = $("chat-input");
+  const message = input.value.trim();
+  if (!message || !chat || !chat.available || chatPosting) return;
+  if (chat.job && chat.job.status === "running") { setStatus("waiting for the previous reply…", "warn"); return; }
+  chatPosting = true;
+  $("chat-send").disabled = true;
+  input.value = "";
+  autoGrow();
+  setStatus("sending…", "warn");
+  try {
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), 10000);
+    let r;
+    try {
+      r = await fetch(apiURL("/api/chat"), {
+        method: "POST",
+        headers: Object.assign({ "Content-Type": "application/json" }, chatHeaders()),
+        body: JSON.stringify({ message }),
+        signal: ctrl.signal,
+      });
+    } finally { clearTimeout(t); }
+    if (r.status === 401) {
+      chatAuth = true;
+      chatShowInstallHint();
+      setStatus("chat key required — add it in Settings", "warn");
+      input.value = message;
+      autoGrow();
+      return;
+    }
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) {
+      setStatus(d.error || ("send failed · http " + r.status), "bad");
+      input.value = message;
+      autoGrow();
+      return;
+    }
+    if (chat) chat.job = Object.assign({}, chat.job, { status: "running", elapsed_s: 0 });
+    refreshChat();
+  } catch (e) {
+    setStatus("send failed: " + e.message, "bad");
+    input.value = message;
+    autoGrow();
+  } finally {
+    chatPosting = false;
+    syncChatControls();
+  }
+}
+function chatShowInstallHint() { /* the hint lives in Settings; status text points there */ }
+$("chat-send").addEventListener("click", sendChat);
+$("chat-input").addEventListener("input", autoGrow);
+$("chat-input").addEventListener("focus", () => setTimeout(() => scrollChat(true), 250));
+$("chat-input").addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendChat(); }
+});
+document.querySelectorAll("#chat-suggest button").forEach(btn => {
+  btn.addEventListener("click", () => { $("chat-input").value = btn.textContent.trim(); sendChat(); });
+});
+
+/* ------------------------------ settings ------------------------------ */
+function isStandalone() {
+  return window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+}
+function openSheet() {
+  $("server-input").value = baseURL || ORIGIN;
+  $("token-input").value = chatToken;
+  $("refresh-select").value = String(refreshMs);
+  $("full-dashboard").href = (baseURL || ORIGIN) + "/?desktop=1";
+  $("test-status").textContent = "Use Tailscale when away from home.";
+  $("test-status").style.color = "";
+  $("sheet").classList.add("open");
+  $("sheet").setAttribute("aria-hidden", "false");
+  document.body.style.overflow = "hidden";
+  loadPresets();
+}
+function closeSheet() {
+  $("sheet").classList.remove("open");
+  $("sheet").setAttribute("aria-hidden", "true");
+  document.body.style.overflow = "";
+}
+$("settings-btn").addEventListener("click", openSheet);
+$("sheet-close").addEventListener("click", closeSheet);
+$("sheet").addEventListener("click", (e) => { if (e.target === $("sheet")) closeSheet(); });
+
+function renderPresets(urls) {
+  const row = $("preset-row");
+  if (!row) return;
+  row.querySelectorAll("button:not([data-url='origin'])").forEach(b => b.remove());
+  const seen = new Set([ORIGIN]);
+  (urls || []).forEach(({ label, url }) => {
+    const value = norm(url);
+    if (!value || seen.has(value)) return;
+    seen.add(value);
+    const button = document.createElement("button");
+    button.dataset.url = value;
+    button.textContent = label || value;
+    row.appendChild(button);
+  });
+}
+async function loadPresets() {
+  try {
+    const r = await fetch(apiURL("/api/addresses"), { cache: "no-store" });
+    if (!r.ok) return;
+    const data = await r.json();
+    renderPresets(data.urls);
+  } catch (e) { /* offline: "This page" still works */ }
+}
+
+$("preset-row").addEventListener("click", (e) => {
+  const button = e.target.closest("button");
+  if (!button) return;
+  $("server-input").value = button.dataset.url === "origin" ? ORIGIN : button.dataset.url;
+});
+
+function applyServer() {
+  const value = norm($("server-input").value);
+  if (!value) { $("test-status").textContent = "Enter a server address."; $("test-status").style.color = "var(--red)"; return; }
+  baseURL = value === ORIGIN ? "" : value;
+  if (baseURL) localStorage.setItem(LS.base, baseURL); else localStorage.removeItem(LS.base);
+  $("full-dashboard").href = (baseURL || ORIGIN) + "/?desktop=1";
+  $("test-status").textContent = "Saved · connecting…";
+  $("test-status").style.color = "var(--teal)";
+  snap = hist = hermes = null;
+  chatSig = null;
+  refreshSnapshot();
+  refreshHermes();
+  loadHistory(rangeMin);
+  refreshChat();
+  testConnection();
+  loadPresets();
+}
+$("server-apply").addEventListener("click", applyServer);
+
+async function testConnection() {
+  const url = norm($("server-input").value);
+  $("test-status").textContent = "Testing…";
+  $("test-status").style.color = "var(--muted)";
+  try {
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), 6000);
+    let r;
+    try { r = await fetch(url + "/api/health", { cache: "no-store", signal: ctrl.signal }); }
+    finally { clearTimeout(t); }
+    if (!r.ok) throw new Error("http " + r.status);
+    const d = await r.json();
+    $("test-status").textContent = `Connected · ${d.samples.toLocaleString()} samples`;
+    $("test-status").style.color = "var(--green)";
+  } catch (e) {
+    $("test-status").textContent = "Can’t reach that address";
+    $("test-status").style.color = "var(--red)";
+  }
+}
+
+$("token-input").addEventListener("change", () => {
+  chatToken = $("token-input").value.trim();
+  if (chatToken) localStorage.setItem(LS.token, chatToken); else localStorage.removeItem(LS.token);
+  chatSig = null;
+  refreshChat();
+});
+$("refresh-select").addEventListener("change", () => {
+  refreshMs = Number($("refresh-select").value);
+  localStorage.setItem(LS.refresh, String(refreshMs));
+  scheduleSnapshot(true);
+});
+
+$("refresh-btn").addEventListener("click", () => {
+  refreshSnapshot();
+  refreshHermes();
+  loadHistory(rangeMin);
+  if (activeTab === "chat") refreshChat();
+});
+
+/* install hint */
+const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent)
+  || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+if (!isIOS) {
+  $("install-tip").textContent = "Open the browser menu, then “Add to Home screen”.";
+}
+if (!isStandalone() && !localStorage.getItem(LS.install)) {
+  $("install-banner").hidden = false;
+}
+$("install-dismiss").addEventListener("click", () => {
+  $("install-banner").hidden = true;
+  localStorage.setItem(LS.install, "1");
+});
+
+/* ------------------------------ polling ------------------------------ */
+function scheduleSnapshot(immediate = false) {
+  clearTimeout(snapshotTimer);
+  const run = async () => {
+    if (!document.hidden) await refreshSnapshot();
+    snapshotTimer = setTimeout(run, refreshMs);
+  };
+  if (immediate) run();
+  else snapshotTimer = setTimeout(run, refreshMs);
+}
+
+async function refreshSnapshot() {
+  try {
+    const d = await getJSON("/api/snapshot", 7000);
+    if (d.starting) { setConn(false, "starting"); return; }
+    snap = d;
+    renderHome(d);
+    renderProcesses();
+    setConn(true, "live · " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" }));
+  } catch (e) {
+    setConn(false, "reconnecting");
+  }
+}
+async function refreshHermes() {
+  try { renderHermes(await getJSON("/api/hermes", 9000)); }
+  catch (e) { /* snapshot loop reports connectivity */ }
+}
+
+window.addEventListener("resize", () => { if (activeTab === "charts") drawCharts(); });
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) {
+    refreshSnapshot();
+    refreshHermes();
+    if (activeTab === "chat") refreshChat();
+  }
+});
+
+/* service worker only works on HTTPS / localhost */
+if ("serviceWorker" in navigator && window.isSecureContext) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/sw.js").catch(() => {});
+  });
+}
+
+/* keep the app above the iOS keyboard */
+let baseViewportH = window.visualViewport ? window.visualViewport.height : 0;
+function fitViewport() {
+  const vv = window.visualViewport;
+  if (!vv) return;
+  if (vv.height >= baseViewportH - 1) {
+    document.documentElement.style.removeProperty("--app-h");
+  } else {
+    document.documentElement.style.setProperty("--app-h", Math.round(vv.height) + "px");
+  }
+}
+if (window.visualViewport) {
+  fitViewport();
+  window.visualViewport.addEventListener("resize", fitViewport);
+  window.visualViewport.addEventListener("scroll", fitViewport);
+}
+window.addEventListener("orientationchange", () => setTimeout(() => {
+  if (window.visualViewport) baseViewportH = window.visualViewport.height;
+  fitViewport();
+}, 250));
+
+/* boot */
+renderProcesses();
+refreshSnapshot();
+refreshHermes();
+loadHistory(rangeMin);
+scheduleSnapshot();
+loadPresets();
+hermesTimer = setInterval(() => { if (!document.hidden) refreshHermes(); }, 12000);
+histTimer = setInterval(() => { if (!document.hidden) loadHistory(rangeMin); }, 18000);
+refreshChat();
+</script>
+</body>
+</html>
