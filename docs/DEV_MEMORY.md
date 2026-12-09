@@ -17,3 +17,4 @@ Persistent notes for the autonomous CTO agent. Keep entries short and dated.
 ## Log
 - 2026-12-07: Baseline verified: 11 tests pass on `main` (3222720). Dev-memory doc added on branch `pipulse-cto/dev-memory`.
 - 2026-12-07: Task manager = Vikunja (Docker, `~/vikunja`, port 9131, outside repo, secrets not in git). Header "Tasks ↗" link in index.html. Agent CLI: pipulse profile skill `vikunja-tasks`.
+- 2026-12-09: PRs #6-#8 merged; no PR pending. Added `tests/test_formatters.py` (unit tests for `_fmt_bytes`/`_fmt_duration`) on `pipulse-cto/format-helper-tests`. Tests-only, no runtime change.
