@@ -67,4 +67,5 @@ def test_security_headers_and_no_traversal():
     assert resp.headers["X-Frame-Options"] == "DENY"
     assert resp.headers["X-Content-Type-Options"] == "nosniff"
     assert "frame-ancestors 'none'" in resp.headers["Content-Security-Policy"]
+    assert "frame-src 'self' http://*:9131" in resp.headers["Content-Security-Policy"]  # Tasks tab iframe
     assert client.get("/static/../app.py").status_code == 404
