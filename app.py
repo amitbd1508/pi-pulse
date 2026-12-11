@@ -1396,6 +1396,51 @@ def api_projects():
     return jsonify(read_projects())
 
 
+DAILY_TASK_FILE = Path(os.environ.get("PI_MONITOR_DAILY_TASK", str(Path.home() / "research" / "daily-task.md")))
+DAILY_STATE_FILE = BASE / "data" / "daily-task-state.json"
+
+
+def read_daily_task() -> dict:
+    """Parse ~/research/daily-task.md: first line '# title', optional 'date: YYYY-MM-DD', rest is the body."""
+    if not DAILY_TASK_FILE.is_file():
+        return {"exists": False}
+    text = DAILY_TASK_FILE.read_text(encoding="utf-8", errors="replace")[:4000]
+    lines = text.splitlines()
+    title = next((l.lstrip("# ").strip() for l in lines if l.strip()), "Today's task")
+    date = ""
+    body = []
+    for l in lines[1:]:
+        m = re.match(r"^date:\s*(\d{4}-\d{2}-\d{2})\s*$", l.strip(), re.I)
+        if m:
+            date = m.group(1)
+        else:
+            body.append(l)
+    try:
+        state = json.loads(DAILY_STATE_FILE.read_text())
+    except (OSError, ValueError):
+        state = {}
+    done = state.get("done_for") == (date or title)
+    return {"exists": True, "title": title, "date": date, "body": "\n".join(body).strip(), "done": done}
+
+
+@app.get("/api/daily-task")
+def api_daily_task():
+    return jsonify(read_daily_task())
+
+
+@app.post("/api/daily-task/done")
+def api_daily_task_done():
+    if not chat_auth_ok():
+        return jsonify({"error": "unauthorized"}), 401
+    t = read_daily_task()
+    if not t.get("exists"):
+        return jsonify({"error": "no task"}), 404
+    done = bool((request.get_json(silent=True) or {}).get("done", True))
+    DAILY_STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
+    DAILY_STATE_FILE.write_text(json.dumps({"done_for": (t["date"] or t["title"]) if done else None}))
+    return jsonify(read_daily_task())
+
+
 @app.get("/api/hermes")
 def api_hermes():
     return jsonify(cached("hermes_detail", 10, hermes_detail))

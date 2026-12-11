@@ -400,6 +400,13 @@
         <button class="x" id="install-dismiss" aria-label="Dismiss">×</button>
       </div>
 
+      <article class="card" id="daily-card" hidden>
+        <div class="card-head"><h3>Today's task</h3><span class="mini" id="daily-date"></span></div>
+        <div class="gw-line"><b id="daily-title">—</b></div>
+        <div class="mini" id="daily-body" style="white-space:pre-wrap;margin:8px 0"></div>
+        <button class="pill" id="daily-done" style="cursor:pointer" type="button">Mark done</button>
+      </article>
+
       <article class="card hero">
         <div class="hero-main">
           <div class="ring" id="temp-ring">
@@ -1316,11 +1323,34 @@ async function refreshSnapshot() {
     snap = d;
     renderHome(d);
     renderProcesses();
+    if (Date.now() - (window._dailyAt || 0) > 60000) { window._dailyAt = Date.now(); refreshDaily(); }
     setConn(true, "live · " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" }));
   } catch (e) {
     setConn(false, "reconnecting");
   }
 }
+async function refreshDaily() {
+  try {
+    const d = await getJSON("/api/daily-task", 7000);
+    const c = $("daily-card");
+    if (!d.exists) { c.hidden = true; return; }
+    c.hidden = false;
+    $("daily-title").textContent = (d.done ? "✓ " : "") + d.title;
+    $("daily-date").textContent = d.date || "";
+    $("daily-body").textContent = d.body || "";
+    $("daily-done").textContent = d.done ? "Undo" : "Mark done";
+    $("daily-done").dataset.done = d.done ? "1" : "";
+  } catch (e) { /* leave card as is */ }
+}
+document.addEventListener("click", async (ev) => {
+  if (ev.target.id !== "daily-done") return;
+  const undo = ev.target.dataset.done === "1";
+  try {
+    await fetch(apiURL("/api/daily-task/done"), { method: "POST", headers: Object.assign({ "Content-Type": "application/json" }, chatHeaders()), body: JSON.stringify({ done: !undo }) });
+  } catch (e) {}
+  refreshDaily();
+});
+
 async function refreshHermes() {
   try { renderHermes(await getJSON("/api/hermes", 9000)); }
   catch (e) { /* snapshot loop reports connectivity */ }
