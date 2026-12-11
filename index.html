@@ -270,6 +270,7 @@
     </div>
     <div class="header-right">
       <a class="mobile-link" href="/app">Mobile app ↗</a>
+      <a class="mobile-link" id="bot-link" href="#" target="_blank" rel="noopener" title="Open the Hermes chat bot (Open WebUI / Conduit server)">Bot ↗</a>
       <a class="mobile-link" id="tasks-link" href="#" target="_blank" rel="noopener" title="Open the task manager (Vikunja)">Tasks ↗</a>
       <a class="mobile-link" id="ts-link" href="#" target="_blank" rel="noopener" style="display:none" title="Open this dashboard over Tailscale">Tailscale ↗</a>
       <div class="clock" id="clock">--:--:--</div>
@@ -1059,6 +1060,7 @@ window.addEventListener("resize", () => {
   resizeTimer = setTimeout(drawCharts, 150);
 });
 
+const BOT_PORT = 8090; // Hermes Chat (Open WebUI, Conduit app server)
 const TASKS_PORT = 9131; // Vikunja task manager
 const PROJ_LABEL = {done:["done","ok"], in_progress:["in progress","info"], waiting:["waiting","warn"], todo:["to do","dim"], blocked:["blocked","bad"]};
 function renderProjects(d) {
@@ -1091,7 +1093,8 @@ async function refreshAddresses() {
     // Task manager (Vikunja, port 9131). Prefer the Tailscale host: Vikunja's API URL is fixed to one address.
     let tHost = location.hostname;
     if (ts) { try { tHost = new URL(ts.url).hostname; } catch (e) { /* keep browsing host */ } }
-    $("tasks-link").href = `http://${tHost}:${TASKS_PORT}/`;
+    $("bot-link").href = `http://${tHost}:${BOT_PORT}/`;
+    $("tasks-link").href = `http://${tHost}:${TASKS_PORT}/projects/2/5`; // shared todo list (list view, checkmarks)
     $("proj-addr").innerHTML = '<span class="mini" style="align-self:center">Reach this Pi at</span>' +
       (d.urls || []).map(u => `<a class="badge info" href="${esc(u.url)}" target="_blank" rel="noopener" title="${esc(u.label)}" style="text-decoration:none">${esc(u.label)}: ${esc(u.url.replace(/^https?:\/\//, ""))}</a>`).join("");
   } catch (e) { /* keep last view */ }
