@@ -1093,8 +1093,8 @@ async function refreshAddresses() {
     // Task manager (Vikunja, port 9131). Prefer the Tailscale host: Vikunja's API URL is fixed to one address.
     let tHost = location.hostname;
     if (ts) { try { tHost = new URL(ts.url).hostname; } catch (e) { /* keep browsing host */ } }
-    $("tasks-link").href = `http://${tHost}:${TASKS_PORT}/`;
     $("bot-link").href = `http://${tHost}:${BOT_PORT}/`;
+    $("tasks-link").href = `http://${tHost}:${TASKS_PORT}/projects/2/5`; // shared todo list (list view, checkmarks)
     $("proj-addr").innerHTML = '<span class="mini" style="align-self:center">Reach this Pi at</span>' +
       (d.urls || []).map(u => `<a class="badge info" href="${esc(u.url)}" target="_blank" rel="noopener" title="${esc(u.label)}" style="text-decoration:none">${esc(u.label)}: ${esc(u.url.replace(/^https?:\/\//, ""))}</a>`).join("");
   } catch (e) { /* keep last view */ }
