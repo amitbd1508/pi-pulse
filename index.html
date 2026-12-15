@@ -49,6 +49,15 @@
     padding:4px 10px;text-decoration:none;white-space:nowrap;
   }
   .mobile-link:hover{background:rgba(45,212,191,.14)}
+  .app-menu{position:relative}
+  .app-menu summary{list-style:none;cursor:pointer}
+  .app-menu summary::-webkit-details-marker{display:none}
+  .app-menu-items{
+    position:absolute;right:0;top:calc(100% + 6px);z-index:50;min-width:170px;
+    background:#0f1720;border:1px solid rgba(45,212,191,.26);border-radius:10px;padding:6px;
+  }
+  .app-menu-items a{display:block;padding:7px 10px;border-radius:6px;color:var(--teal);font-size:12px;text-decoration:none;white-space:nowrap}
+  .app-menu-items a:hover{background:rgba(45,212,191,.14)}
   @media (max-width:720px){.mobile-link{display:none}}
 
   .dot{width:8px;height:8px;border-radius:50%;background:var(--dim);box-shadow:0 0 0 0 transparent}
@@ -270,6 +279,12 @@
     </div>
     <div class="header-right">
       <a class="mobile-link" href="/app">Mobile app ↗</a>
+      <details class="app-menu">
+        <summary class="mobile-link">Apps ▾</summary>
+        <div class="app-menu-items">
+          <a id="travel-link" href="/travel/" target="_blank" rel="noopener">Travel OS ↗</a>
+        </div>
+      </details>
       <a class="mobile-link" id="bot-link" href="#" target="_blank" rel="noopener" title="Open the Hermes chat bot (Open WebUI / Conduit server)">Bot ↗</a>
       <a class="mobile-link" id="tasks-link" href="#" target="_blank" rel="noopener" title="Open the task manager (Vikunja)">Tasks ↗</a>
       <a class="mobile-link" id="ts-link" href="#" target="_blank" rel="noopener" style="display:none" title="Open this dashboard over Tailscale">Tailscale ↗</a>
@@ -1104,6 +1119,8 @@ async function refreshAddresses() {
     $("bot-link").href = `http://${tHost}:${BOT_PORT}/`;
     $("tasks-link").href = `http://${tHost}:${TASKS_PORT}/projects/2/5`; // shared todo list (list view, checkmarks)
     $("tasks-open").href = $("tasks-link").href;
+    // Travel OS is served by this app at /travel/ on the same port the dashboard is browsed on.
+    $("travel-link").href = `${location.protocol}//${tHost}:${location.port || 80}/travel/`;
     if (!$("tasks-frame").getAttribute("src")) $("tasks-frame").src = $("tasks-link").href;
     $("proj-addr").innerHTML = '<span class="mini" style="align-self:center">Reach this Pi at</span>' +
       (d.urls || []).map(u => `<a class="badge info" href="${esc(u.url)}" target="_blank" rel="noopener" title="${esc(u.label)}" style="text-decoration:none">${esc(u.label)}: ${esc(u.url.replace(/^https?:\/\//, ""))}</a>`).join("");
