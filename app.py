@@ -1321,6 +1321,29 @@ def mobile_app():
     return send_from_directory(BASE, "mobile.html")
 
 
+def _travel_dir() -> Path:
+    """Built Travel OS web app (Angular, base href /travel/). Override with TRAVEL_OS_DIST."""
+    default = Path.home() / "travel-os/frontend/dist/travel-os-app/browser"
+    return Path(os.environ.get("TRAVEL_OS_DIST", str(default)))
+
+
+@app.get("/travel")
+def travel_root_redirect():
+    return redirect("/travel/", code=301)
+
+
+@app.get("/travel/")
+@app.get("/travel/<path:filename>")
+def travel_app(filename: str = "index.html"):
+    """Serve the Travel OS SPA. Unknown paths fall back to index.html for client-side routing."""
+    root = _travel_dir()
+    if not (root / "index.html").is_file():
+        return ("Travel OS is not built yet. Run `npx ng build --base-href /travel/` in ~/travel-os/frontend.", 503)
+    if (root / filename).is_file():
+        return send_from_directory(root, filename)
+    return send_from_directory(root, "index.html")
+
+
 @app.get("/manifest.webmanifest")
 def web_manifest():
     return send_from_directory(
